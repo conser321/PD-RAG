@@ -1,0 +1,50 @@
+{
+  "subset": {"size": 500, "seed": 20261013},
+  "generation": {
+    "n_shot": 10,
+    "max_new_tokens": 100,
+    "context_window": 4096,
+    "dtype": "float16",
+    "seed": 42
+  },
+  "retrieval": {
+    "index": "wiki",
+    "max_query_tokens": 64,
+    "recall": 10,
+    "retain": 3,
+    "reranker": "BAAI/bge-reranker-large",
+    "reranker_revision": "55611d7bca2a7133960a6d3b71e083071bbfc312",
+    "reranker_max_length": 512,
+    "reranker_batch_size": 16,
+    "spacy_model": "en_core_web_sm"
+  },
+  "grss": {
+    "samples": 20,
+    "alpha": 0.001,
+    "sampling_batch_size": 4,
+    "temperature": 1.0,
+    "top_k": 50,
+    "top_p": 0.9
+  },
+  "reference": {
+    "dispersion_threshold": -6.0,
+    "token_uncertainty_max": 0.1,
+    "multihop_recall": 3,
+    "simple_prefix_tokens": 35,
+    "max_cached_docs": 5
+  },
+  "datasets": {
+    "twowikihop": {"size": 12576, "rounds": 7, "threshold": 1.0, "prefix_tokens": 25, "path": "multihop_data/2wikimultihopqa/dev.json"},
+    "hotpotqa": {"size": 7405, "rounds": 7, "threshold": 0.8, "prefix_tokens": 35, "path": "multihop_data/hotpotqa/hotpotqa-dev.json"},
+    "iirc": {"size": 954, "rounds": 7, "threshold": 0.6, "prefix_tokens": 35, "path": "multihop_data/iirc/iirc_train_dev/dev.json"},
+    "nq": {"size": 3610, "rounds": 1, "threshold": 0.8, "prefix_tokens": null, "path": "singlehop_data/nq_top10.json"},
+    "tq": {"size": 11313, "rounds": 1, "threshold": 0.8, "prefix_tokens": null, "path": "singlehop_data/tq_top10.json"},
+    "sq": {"size": 7357, "rounds": 1, "threshold": 0.8, "prefix_tokens": null, "path": "singlehop_data/sq_top10.json"}
+  },
+  "backbones": {
+    "llama2_chat": "meta-llama/Llama-2-7b-chat-hf",
+    "llama2_base": "meta-llama/Llama-2-7b-hf",
+    "llama3_base": "meta-llama/Meta-Llama-3-8B",
+    "llama3_chat": "meta-llama/Meta-Llama-3-8B-Instruct"
+  }
+}

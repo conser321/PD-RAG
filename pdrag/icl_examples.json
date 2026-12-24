@@ -1,0 +1,354 @@
+{
+  "twowikihop": [
+    {
+      "question": "Who was born first out of Martin Hodge and Ivania Martinich?",
+      "cot": [
+        "Martin Hodge was born on 4 February 1959.",
+        "Ivania Martinich was born on 25 July 1995.",
+        "Thus, 4 February 1959 is earlier than 25 July 1995 and Martin Hodge was born first."
+      ],
+      "answer": "Martin Hodge"
+    },
+    {
+      "question": "When did the director of film Hypocrite (Film) die?",
+      "cot": [
+        "The film Hypocrite was directed by Miguel Morayta.",
+        "Miguel Morayta died on 19 June 2013."
+      ],
+      "answer": "19 June 2013"
+    },
+    {
+      "question": "Are both Kurram Garhi and Trojkrsti located in the same country?",
+      "cot": [
+        "Kurram Garhi is located in the country of Pakistan.",
+        "Trojkrsti is located in the country of Republic of Macedonia.",
+        "Thus, they are not in the same country."
+      ],
+      "answer": "no"
+    },
+    {
+      "question": "Do the director of film Coolie No. 1 (1995 Film) and the director of film The Sensational Trial have the same nationality?",
+      "cot": [
+        "Coolie No. 1 (1995 film) was directed by David Dhawan.",
+        "The Sensational Trial was directed by Karl Freund.",
+        "David Dhawan's nationality is India.",
+        "Karl Freund's nationality is Germany.",
+        "Thus, they do not have the same nationality."
+      ],
+      "answer": "no"
+    },
+    {
+      "question": "Who is Boragchin (Wife Of Ögedei)'s father-in-law?",
+      "cot": [
+        "Boragchin is married to Ögedei Khan.",
+        "Ögedei Khan's father is Genghis Khan.",
+        "Thus, Boragchin's father-in-law is Genghis Khan."
+      ],
+      "answer": "Genghis Khan"
+    },
+    {
+      "question": "When did the director of film Laughter In Hell die?",
+      "cot": [
+        "The film Laughter In Hell was directed by Edward L. Cahn.",
+        "Edward L. Cahn died on August 25, 1963."
+      ],
+      "answer": "August 25, 1963"
+    },
+    {
+      "question": "Who is the grandchild of Krishna Shah (Nepalese Royal)?",
+      "cot": [
+        "Krishna Shah has a child named Rudra Shah.",
+        "Rudra Shah has a child named Prithvipati Shah.",
+        "Thus, Krishna Shah has a grandchild named Prithvipati Shah."
+      ],
+      "answer": "Prithvipati Shah"
+    },
+    {
+      "question": "Where did the director of film Maddalena (1954 Film) die?",
+      "cot": [
+        "The film Maddalena is directed by Augusto Genina.",
+        "Augusto Genina died in Rome."
+      ],
+      "answer": "Rome"
+    },
+    {
+      "question": "What is the cause of death of Grand Duke Alexei Alexandrovich Of Russia's mother?",
+      "cot": [
+        "The mother of Grand Duke Alexei Alexandrovich of Russia is Maria Alexandrovna.",
+        "Maria Alexandrovna died from tuberculosis."
+      ],
+      "answer": "tuberculosis"
+    },
+    {
+      "question": "Which film has the director died later, The Gal Who Took the West or Twenty Plus Two?",
+      "cot": [
+        "The film Twenty Plus Two was directed by Joseph M. Newman.",
+        "The Gal Who Took the West was directed by Frederick de Cordova.",
+        "Joseph M. Newman died on January 23, 2006.",
+        "Fred de Cordova died on September 15, 2001.",
+        "Thus, January 23, 2006 is later than September 15, 2001, and the person to die later from the two is Twenty Plus Two."
+      ],
+      "answer": "Twenty Plus Two"
+    }
+  ],
+  "hotpotqa": [
+    {
+      "question": "Jeremy Theobald and Christopher Nolan share what profession?",
+      "cot": [
+        "Jeremy Theobald is an actor and producer.",
+        "Christopher Nolan is a director, producer, and screenwriter.",
+        "Therefore, they both share the profession of being a producer."
+      ],
+      "answer": "producer"
+    },
+    {
+      "question": "What film directed by Brian Patrick Butler was inspired by a film directed by F.W. Murnau?",
+      "cot": [
+        "Brian Patrick Butler directed the film The Phantom Hour.",
+        "The Phantom Hour was inspired by the films such as Nosferatu and The Cabinet of Dr. Caligari.",
+        "Of these Nosferatu was directed by F.W. Murnau."
+      ],
+      "answer": "The Phantom Hour"
+    },
+    {
+      "question": "How many episodes were in the South Korean television series in which Ryu Hye-young played Bo-ra?",
+      "cot": [
+        "The South Korean television series in which Ryu Hye-young played Bo-ra is Reply 1988.",
+        "The number of episodes Reply 1988 has is 20."
+      ],
+      "answer": "20"
+    },
+    {
+      "question": "Were Lonny and Allure both founded in the 1990s?",
+      "cot": [
+        "Lonny (magazine) was founded in 2009.",
+        "Allure (magazine) was founded in 1991.",
+        "Thus, of the two, only Allure was founded in 1990s."
+      ],
+      "answer": "no"
+    },
+    {
+      "question": "Vertical Limit stars which actor who also played astronaut Alan Shepard in 'The Right Stuff'?",
+      "cot": [
+        "The actor who played astronaut Alan Shepard in 'The Right Stuff' is Scott Glenn.",
+        "The movie Vertical Limit also starred Scott Glenn."
+      ],
+      "answer": "Scott Glenn"
+    },
+    {
+      "question": "What was the 2014 population of the city where Lake Wales Medical Center is located?",
+      "cot": [
+        "Lake Wales Medical Center is located in the city of Lake Wales, Polk County, Florida.",
+        "The population of Lake Wales in 2014 was 15,140."
+      ],
+      "answer": "15,140"
+    },
+    {
+      "question": "Who was born first? Jan de Bont or Raoul Walsh?",
+      "cot": [
+        "Jan de Bont was born on 22 October 1943.",
+        "Raoul Walsh was born on March 11, 1887.",
+        "Thus, Raoul Walsh was born the first."
+      ],
+      "answer": "Raoul Walsh"
+    },
+    {
+      "question": "In what country was Lost Gravity manufactured?",
+      "cot": [
+        "The Lost Gravity (roller coaster) was manufactured by Mack Rides.",
+        "Mack Rides is a German company."
+      ],
+      "answer": "Germany"
+    },
+    {
+      "question": "Which of the following had a debut album entitled 'We Have an Emergency': Hot Hot Heat or The Operation M.D.?",
+      "cot": [
+        "The debut album of the band 'Hot Hot Heat' was 'Make Up the Breakdown'.",
+        "The debut album of the band 'The Operation M.D.' was 'We Have an Emergency'."
+      ],
+      "answer": "The Operation M.D."
+    },
+    {
+      "question": "How many awards did the 'A Girl Like Me' singer win at the American Music Awards of 2012?",
+      "cot": [
+        "The singer of 'A Girl Like Me' is Rihanna.",
+        "In the American Music Awards of 2012, Rihanna won one award."
+      ],
+      "answer": "one"
+    }
+  ],
+  "iirc": [
+    {
+      "question": "What is the age difference between the kicker and the quarterback for the Chargers?",
+      "cot": [
+        "The kicker for the Chargers is Nate Kaeding.",
+        "The quarterback (QB) for the Chargers is Philip Rivers.",
+        "Nate Kaeding was born in the year 1982.",
+        "Philip Rivers was born in the year 1981.",
+        "Thus, the age difference between them is of 1 year."
+      ],
+      "answer": "1"
+    },
+    {
+      "question": "How many years was the ship that took the battalion from New South Wales to Ceylon in service?",
+      "cot": [
+        "The ship that took the battalion from New South Wales to Ceylon is General Hewitt.",
+        "General Hewitt was launched in Calcutta in 1811.",
+        "General Hewitt was sold for a hulk or to be broken up in 1864.",
+        "So she served for a total of 1864 - 1811 = 53 years."
+      ],
+      "answer": "53"
+    },
+    {
+      "question": "What year was the theatre that held the 2016 NFL Draft built?",
+      "cot": [
+        "The theatre that held the 2016 NFL Draft is Auditorium Theatre.",
+        "The Auditorium Theatre was built in 1889."
+      ],
+      "answer": "1889"
+    },
+    {
+      "question": "How long had Milan been established by the year that Nava returned there as a reserve in the first team's defense?",
+      "cot": [
+        "Nava returned to Milan as a reserve in the first team's defense in the year 1990.",
+        "Milan had been established in the year 1899.",
+        "Thus, Milan had been established for 1990 - 1899 = 91 years when Nava returned to Milan as a reserve in the first team's defense."
+      ],
+      "answer": "91"
+    },
+    {
+      "question": "When was the town Scott was born in founded?",
+      "cot": [
+        "Scott was born in the town of Cooksville, Illinois.",
+        "Cooksville was founded in the year 1882."
+      ],
+      "answer": "1882"
+    },
+    {
+      "question": "In what country did Wright leave the French privateers?",
+      "cot": [
+        "Wright left the French privateers in Bluefield's river.",
+        "Bluefields is the capital of the South Caribbean Autonomous Region (RAAS) in the country of Nicaragua."
+      ],
+      "answer": "Nicaragua"
+    },
+    {
+      "question": "Who plays the A-Team character that Dr. Hibbert fashioned his hair after?",
+      "cot": [
+        "Dr. Hibbert fashioned his hair after Mr. T from The A-Team.",
+        "Mr T.'s birthname is Lawrence Tureaud."
+      ],
+      "answer": "Lawrence Tureaud"
+    },
+    {
+      "question": "How many people attended the conference held near Berlin in January 1942?",
+      "cot": [
+        "The conference held near Berlin in January 1942 is Wannsee Conference.",
+        "Wannsee Conference was attended by 15 people."
+      ],
+      "answer": "15"
+    },
+    {
+      "question": "When did the country Ottwalt went into exile in founded?",
+      "cot": [
+        "Ottwalt went into exile in the country of Denmark.",
+        "Denmark has been inhabited since around 12,500 BC."
+      ],
+      "answer": "12,500 BC"
+    },
+    {
+      "question": "When was the J2 club Uki played for in 2001 founded?",
+      "cot": [
+        "The J2 club that Uki played for is Montedio Yamagata.",
+        "Montedio Yamagata was founded in 1984."
+      ],
+      "answer": "1984"
+    }
+  ],
+  "simple": [
+    {
+      "question": "Nobody Loves You was written by John Lennon and released on what album that was issued by Apple Records, and was written, recorded, and released during his 18 month separation from Yoko Ono?",
+      "cot": [
+        "The album issued by Apple Records, and written, recorded, and released during John Lennon's 18 month separation from Yoko Ono is Walls and Bridges.",
+        "Nobody Loves You was written by John Lennon on Walls and Bridges album."
+      ],
+      "answer": "Walls and Bridges"
+    },
+    {
+      "question": "What is known as the Kingdom and has National Route 13 stretching towards its border?",
+      "cot": [
+        "Cambodia is officially known as the Kingdom of Cambodia.",
+        "National Route 13 stretches towards the border to Cambodia."
+      ],
+      "answer": "Cambodia"
+    },
+    {
+      "question": "Jeremy Theobald and Christopher Nolan share what profession?",
+      "cot": [
+        "Jeremy Theobald is an actor and producer.",
+        "Christopher Nolan is a director, producer, and screenwriter.",
+        "Therefore, they both share the profession of being a producer."
+      ],
+      "answer": "producer"
+    },
+    {
+      "question": "What film directed by Brian Patrick Butler was inspired by a film directed by F.W. Murnau?",
+      "cot": [
+        "Brian Patrick Butler directed the film The Phantom Hour.",
+        "The Phantom Hour was inspired by the films such as Nosferatu and The Cabinet of Dr. Caligari.",
+        "Of these Nosferatu was directed by F.W. Murnau."
+      ],
+      "answer": "The Phantom Hour"
+    },
+    {
+      "question": "Vertical Limit stars which actor who also played astronaut Alan Shepard in 'The Right Stuff'?",
+      "cot": [
+        "The actor who played astronaut Alan Shepard in 'The Right Stuff' is Scott Glenn.",
+        "The movie Vertical Limit also starred Scott Glenn."
+      ],
+      "answer": "Scott Glenn"
+    },
+    {
+      "question": "Which car, produced by Ferrari from 1962 to 1964 for homologation into the FIA's Group 3 Grand Touring Car category inspired the Vandenbrink GTO?",
+      "cot": [
+        "The car produced by Ferrari from 1962 to 1964 for homologation into the FIA's Group 3 Grand Touring Car category is the Ferrari 250 GTO.",
+        "The Ferrari 250 GTO also inspired the Vandenbrink GTO's styling."
+      ],
+      "answer": "Ferrari 250 GTO"
+    },
+    {
+      "question": "The actor that stars as Joe Proctor on the series 'Power' also played a character on 'Entourage' that has what last name?",
+      "cot": [
+        "The actor that stars as Joe Proctor on the series 'Power' is Jerry Ferrara.",
+        "Jerry Ferrara also played a character on Entourage named Turtle Assante.",
+        "Thus, Turtle Assante's last name is Assante."
+      ],
+      "answer": "Assante"
+    },
+    {
+      "question": "In which country did this Australian who was detained in Guantanamo Bay detention camp and published 'Guantanamo: My Journey' receive para-military training?",
+      "cot": [
+        "The Australian who was detained in Guantanamo Bay detention camp and published 'Guantanamo: My Journey' is David Hicks.",
+        "David Hicks received his para-military training in Afghanistan."
+      ],
+      "answer": "Afghanistan"
+    },
+    {
+      "question": "Does The Border Surrender or Unsane have more members?",
+      "cot": [
+        "The Border Surrender band has the following members: Keith Austin, Simon Shields, Johnny Manning, and Mark Austin.",
+        "That is, it has 4 members.",
+        "Unsane is a trio of 3 members.",
+        "Thus, The Border Surrender has more members."
+      ],
+      "answer": "The Border Surrender"
+    },
+    {
+      "question": "Who wrote the novel Pride and Prejudice?",
+      "cot": [
+        "Pride and Prejudice is a novel by Jane Austen."
+      ],
+      "answer": "Jane Austen"
+    }
+  ]
+}
