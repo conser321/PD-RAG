@@ -7,6 +7,18 @@ CONTENT_POS = {"NOUN", "ADJ", "VERB", "PROPN", "NUM"}
 IRRELEVANT = {"answer", "question", "context", "format", "same", "before", "therefore", "thus"}
 
 
+def join_token_spans(spans):
+    parts = []
+    previous_end = -1
+    for start, end, token in sorted(spans):
+        if parts and previous_end == start:
+            parts[-1] += token
+        else:
+            parts.append(token)
+        previous_end = end
+    return " ".join(parts)
+
+
 class QRSR:
     def __init__(self, nlp):
         self.nlp = nlp
@@ -18,38 +30,37 @@ class QRSR:
         relevance = salience.attention[[hit.position for hit in hits]].mean(dim=0).tolist()
         candidates = []
         for start, end in prompt.prefix_spans:
-            for word in self.nlp(prompt.text[start:end]):
-                if word.is_stop or word.is_space or word.pos_ not in CONTENT_POS:
+            words = self.nlp(prompt.text[start:end])
+            eligible = [
+                (start + word.idx, start + word.idx + len(word.text))
+                for word in words if not word.is_stop and not word.is_space and word.pos_ in CONTENT_POS
+                and word.text.casefold() not in IRRELEVANT
+            ]
+            for (left, right), score in zip(completion.prompt_offsets, relevance):
+                left, right = max(left, start), min(right, end)
+                if left >= right:
                     continue
-                position = start + word.idx
-                subwords = [score for (left, right), score in zip(completion.prompt_offsets, relevance)
-                            if right > left and left < position + len(word.text) and right > position]
-                if subwords:
-                    candidates.append((sum(subwords) / len(subwords), position, word.text))
+                if not any(left < word_end and right > word_start for word_start, word_end in eligible):
+                    continue
+                raw = prompt.text[left:right]
+                token = raw.strip()
+                if token.casefold() not in IRRELEVANT and any(char.isalnum() for char in token):
+                    token_start = left + len(raw) - len(raw.lstrip())
+                    candidates.append((score, token_start, token_start + len(token), token))
         selected = []
         seen = set()
-        for _, position, text in sorted(candidates, key=lambda item: (-item[0], item[1])):
-            key = text.casefold()
-            if key in seen or key in IRRELEVANT or not any(char.isalnum() for char in text):
+        for _, start, end, text in sorted(candidates, key=lambda item: (-item[0], item[1])):
+            if text.casefold() in seen:
                 continue
-            seen.add(key)
-            selected.append((position, text))
+            seen.add(text.casefold())
+            selected.append((start, end, text))
             if len(selected) == limit:
                 break
         if selected:
-            return " ".join(text for _, text in sorted(selected))
+            return join_token_spans(selected)
 
-        parts = []
-        end = -1
-        for hit in hits:
-            if not any(char.isalnum() for char in hit.text):
-                continue
-            if parts and end == hit.start:
-                parts[-1] += hit.text
-            else:
-                parts.append(hit.text)
-            end = hit.end
-        return " ".join(parts) or question
+        fallback = join_token_spans((hit.start, hit.end, hit.text) for hit in hits)
+        return fallback if any(char.isalnum() for char in fallback) else question
 
 
 class SemanticReranker:
@@ -65,7 +76,7 @@ class SemanticReranker:
         self.batch_size = config["reranker_batch_size"]
 
     @torch.inference_mode()
-    def rank(self, query, documents, count):
+    def rank(self, query, documents, count, *, ranking_trace=None):
         scores = []
         for start in range(0, len(documents), self.batch_size):
             batch = documents[start:start + self.batch_size]
@@ -75,4 +86,8 @@ class SemanticReranker:
             ).to(self.device)
             scores.extend(self.model(**inputs).logits.flatten().tolist())
         indices = sorted(range(len(documents)), key=lambda index: -scores[index])
+        if ranking_trace is not None:
+            probabilities = torch.tensor(scores).sigmoid().tolist()
+            ranking_trace.extend({"document_id": documents[index].id, "bge_score": probabilities[index]}
+                                 for index in indices)
         return [documents[index] for index in indices[:count]]

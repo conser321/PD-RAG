@@ -2,8 +2,6 @@
 
 from dataclasses import dataclass
 
-import torch
-
 
 @dataclass
 class Completion:
@@ -37,12 +35,13 @@ class VLLMGenerator:
         keep = self.context_window - self.max_tokens
         return encoded["input_ids"][-keep:], encoded["offset_mapping"][-keep:]
 
-    def greedy(self, prompt, stops):
+    def greedy(self, prompt, stops, *, max_tokens=None):
         from vllm import SamplingParams
 
         ids, offsets = self.encode(prompt.text)
         params = SamplingParams(
-            temperature=0.0, max_tokens=self.max_tokens, logprobs=0, stop=list(stops),
+            temperature=0.0, max_tokens=self.max_tokens if max_tokens is None else max_tokens,
+            logprobs=0, stop=list(stops),
         )
         result = self.engine.generate(
             prompt_token_ids=[ids], sampling_params=params, use_tqdm=False,
@@ -55,19 +54,9 @@ class VLLMGenerator:
         from vllm import SamplingParams
 
         ids, _ = self.encode(prompt.text)
-        max_tokens = self.max_tokens
-        eos = self.eos
-
-        def finish_at_budget(previous_ids, logits):
-            if len(previous_ids) == max_tokens - 1:
-                logits.fill_(-torch.inf)
-                logits[eos] = 0
-            return logits
-
         params = SamplingParams(
             n=config["samples"], temperature=config["temperature"], top_k=config["top_k"],
-            top_p=config["top_p"], max_tokens=max_tokens, seed=self.seed,
-            stop=list(stops), logits_processors=[finish_at_budget],
+            top_p=config["top_p"], max_tokens=self.max_tokens, seed=self.seed, stop=list(stops),
         )
         result = self.engine.generate(
             prompt_token_ids=[ids], sampling_params=params, use_tqdm=False,
@@ -75,9 +64,9 @@ class VLLMGenerator:
         samples = []
         for output in result.outputs:
             tokens = list(output.token_ids)
-            if tokens and tokens[-1] != eos and output.finish_reason == "stop":
-                tokens[-1] = eos
-            if not tokens or tokens[-1] != eos:
+            if tokens and output.finish_reason in {"stop", "length"}:
+                tokens[-1] = self.eos
+            if not tokens or tokens[-1] != self.eos:
                 raise RuntimeError("Expected an EOS-terminated sample from vLLM")
             samples.append(tokens)
         if len(samples) != config["samples"]:

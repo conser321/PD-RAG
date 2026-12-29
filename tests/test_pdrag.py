@@ -4,18 +4,20 @@ import json
 import math
 from pathlib import Path
 import re
+import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import torch
 
 from experiments.runner import jobs_for, run_job
 from pdrag.data import Question, read_json, subset_manifest
 from pdrag.dragin import DRAGIN
-from pdrag.generation import Completion
+from pdrag.generation import Completion, VLLMGenerator
 from pdrag.grss import geometric_dispersion
+from pdrag.metrics import score
 from pdrag.pipeline import PDRAG
 from pdrag.policies import POLICIES
 from pdrag.prompts import Prompts
@@ -92,6 +94,36 @@ class PaperDecisions(unittest.TestCase):
         self.assertEqual(result["knowledge_ids"], ["d1"])
         retriever.search.assert_called_once_with("verified person", 10)
         self.assertEqual(grss.score.call_count, 2)
+        for greedy, sampled in zip(generator.greedy.call_args_list[-2:], grss.score.call_args_list):
+            self.assertEqual(greedy.args[0], sampled.args[0])
+
+    def test_grss_uses_the_candidate_prompt_when_an_answer_cue_is_missing(self):
+        generator, grss = Mock(), Mock()
+        generator.greedy.side_effect = [Completion(text, [], [], [], []) for text in (
+            "Reasoning answer.", "Evidence answer.",
+        )]
+        grss.score.side_effect = [-5.0, -6.0]
+        prompts = Prompts("hotpotqa", 0)
+        pipeline = PDRAG(generator, Mock(), Mock(), grss, Mock(), Mock(), prompts,
+                         CONFIG["datasets"]["hotpotqa"], CONFIG, POLICIES["pdrag"])
+        answer, selected, _ = pipeline.finalize("Who?", ["Reasoning."], [Document("d1", "Evidence.")])
+        self.assertEqual((answer, selected), ("Evidence answer.", "K"))
+        self.assertEqual(generator.greedy.call_count, 2)
+        for generated, sampled in zip(generator.greedy.call_args_list, grss.score.call_args_list):
+            self.assertEqual(generated.args[0], sampled.args[0])
+
+    def test_qrsr_ranks_prefix_token_positions_before_selection(self):
+        prompt = Prompts("hotpotqa", 0).step("Denver Colorado", [])
+        start, _ = prompt.prefix_spans[1]
+        offsets = [(start, start + 3), (start + 3, start + 6), (start + 7, start + 15)]
+        completion = Completion("Missing", [1, 2, 3], offsets, [4], [])
+        token = SalientToken(0, "Missing", 0, 0, 7, 2.0, 0.75)
+        salience = Salience([token], torch.tensor([[0.6, 0.0, 0.4]]), 0.8)
+        nlp = Mock(side_effect=lambda text: [
+            SimpleNamespace(text=match[0], idx=match.start(), is_stop=False, is_space=False, pos_="PROPN")
+            for match in re.finditer(r"\w+", text)
+        ])
+        self.assertEqual(QRSR(nlp).reformulate(prompt, completion, salience, 1, "fallback"), "Den")
 
     def test_multihop_qrsr_concatenates_original_and_fallback_query(self):
         generator, retriever, reranker = Mock(), Mock(), Mock()
@@ -151,6 +183,7 @@ class PaperDecisions(unittest.TestCase):
             def __init__(self, tokens):
                 super().__init__(tokens)
                 self.start_char = tokens[0].idx
+                self.end_char = tokens[-1].idx + len(tokens[-1].text)
 
         draft = Completion("Denver. Wrong place.", [6], [], [0, 1, 2, 3, 4], [])
         draft_words = words(draft.text)
@@ -160,19 +193,25 @@ class PaperDecisions(unittest.TestCase):
         ))
         generator, scorer = Mock(), Mock()
         generator.generated_offsets.return_value = spans(draft.text)
-        generator.encode.side_effect = lambda text: (list(range(len(spans(text)))), spans(text))
+        generator.encode.side_effect = lambda text: (list(range(10, 10 + len(spans(text)))), spans(text))
+        generator.tokenizer.eos_token_id = 100
+        generator.tokenizer.convert_ids_to_tokens.side_effect = lambda ids: (
+            ["\u2581Denver", ".", "\u2581Wrong", "\u2581place", "."] if ids[0] == 0 else
+            ["\u2581Colorado", "\u2581Denver", ".", "\u2581Wrong", "\u2581place", "."]
+        )
         scorer.attention_and_entropy.return_value = (None, torch.tensor([0.1, 0.0, 3.0, 0.1, 0.0]))
         scorer.rind_importance.return_value = torch.ones(5)
-        attention = torch.eye(4)
+        attention = torch.eye(6)
         attention[2, 2] = 0.0
         attention[2, 1] = 0.8
         attention[2, 0] = 0.2
         scorer.qfs_attention.return_value = attention
         dragin = DRAGIN(generator, scorer, nlp, 35)
         strt, qrsr, grss, retriever, reranker = (Mock() for _ in range(5))
+        qrsr.nlp.side_effect = lambda text: SimpleNamespace(sents=[SimpleNamespace(text=text)])
         generator.greedy.side_effect = [draft, *[
             Completion(text, [], [], [], []) for text in (
-                "So the answer is revised.", "Unknown.", "So the answer is supported.",
+                "So the answer is revised.", "So the answer is Unknown.", "So the answer is supported.",
             )
         ]]
         grss.score.side_effect = [-6.5, -6.0]
@@ -187,8 +226,84 @@ class PaperDecisions(unittest.TestCase):
         self.assertEqual(grss.score.call_count, 2)
         strt.score.assert_not_called()
         qrsr.reformulate.assert_not_called()
-        retriever.search.assert_called_once_with("Colorado Denver", 10)
-        reranker.rank.assert_called_once_with("Colorado Denver", retriever.search.return_value, 3)
+        retriever.search.assert_called_once_with("Colorado Denver. place.", 10)
+        reranker.rank.assert_called_once_with("Colorado Denver. place.", retriever.search.return_value, 3,
+                                              ranking_trace=[])
+
+    def test_singlehop_pdrag_and_ablations_use_offline_candidates(self):
+        contexts = tuple((f"d{index}", f"Passage {index}") for index in range(10))
+        question = Question(0, "q", "Who?", ("evidence",), contexts)
+        settings = CONFIG["datasets"]["nq"]
+        for variant in ("pdrag", "without_strt", "without_reranking"):
+            with self.subTest(variant=variant):
+                generator, strt, grss, retriever, reranker = (Mock() for _ in range(5))
+                generator.greedy.side_effect = [
+                    Completion(text, [], [], [], []) for text in ("Draft", "So the answer is evidence.")
+                ]
+                token = SalientToken(0, "Draft", 0, 0, 5, 2.0, 0.75)
+                strt.score.return_value = Salience([token], None, 0.8)
+                reranker.rank.side_effect = lambda _query, docs, count, **_kwargs: docs[-count:]
+                pipeline = PDRAG(generator, strt, Mock(), grss, retriever, reranker,
+                                 Prompts("nq", 0), settings, CONFIG, POLICIES[variant])
+                result = pipeline.solve(question)
+                self.assertEqual(result["final_answer"], "evidence")
+                self.assertEqual(generator.greedy.call_count, 2)
+                retriever.search.assert_not_called()
+                grss.score.assert_not_called()
+                if variant == "without_reranking":
+                    self.assertEqual(result["knowledge_ids"], ["d0", "d1", "d2"])
+                    reranker.rank.assert_not_called()
+                else:
+                    self.assertEqual(result["knowledge_ids"], ["d7", "d8", "d9"])
+                    query, candidates, count = reranker.rank.call_args.args
+                    self.assertEqual((query, len(candidates), count), (question.text, 10, 3))
+                if variant == "without_strt":
+                    strt.score.assert_not_called()
+
+    def test_singlehop_returns_initial_response_without_a_second_generation(self):
+        generator, strt, grss, retriever, reranker = (Mock() for _ in range(5))
+        generator.greedy.return_value = Completion("Initial response.", [], [], [], [])
+        strt.score.return_value = Salience([], None, 0.8)
+        pipeline = PDRAG(generator, strt, Mock(), grss, retriever, reranker, Prompts("nq", 0),
+                         CONFIG["datasets"]["nq"], CONFIG, POLICIES["pdrag"])
+        result = pipeline.solve(Question(0, "q", "Who?", ("Initial response.",)))
+        self.assertEqual(result["final_answer"], "Initial response.")
+        generator.greedy.assert_called_once()
+        retriever.search.assert_not_called()
+        reranker.rank.assert_not_called()
+        grss.score.assert_not_called()
+
+    def test_singlehop_seakr_scores_only_first_three_offline_candidates(self):
+        generator, strt, grss, retriever, reranker = (Mock() for _ in range(5))
+        generator.greedy.return_value = Completion("So the answer is supported.", [], [], [], [])
+        grss.score.side_effect = [-5.0, -6.1, -6.2, -6.3]
+        context = tuple((f"d{i}", f"Passage {i}") for i in range(10))
+        pipeline = PDRAG(generator, strt, Mock(), grss, retriever, reranker, Prompts("nq", 0),
+                         CONFIG["datasets"]["nq"], CONFIG, POLICIES["reference"])
+        result = pipeline.solve(Question(0, "q", "Who?", ("supported",), context))
+        self.assertEqual(result["knowledge_ids"], ["d2"])
+        self.assertEqual(grss.score.call_count, 4)
+        retriever.search.assert_not_called()
+        reranker.rank.assert_not_called()
+
+    def test_grss_samples_replace_the_terminal_token_after_generation(self):
+        generator = VLLMGenerator.__new__(VLLMGenerator)
+        generator.encode = Mock(return_value=([101], []))
+        generator.max_tokens, generator.seed, generator.eos = 3, 42, 99
+        generator.engine = Mock()
+        generator.engine.generate.return_value = [SimpleNamespace(outputs=[
+            SimpleNamespace(token_ids=[1, 2, 3], finish_reason="length"),
+            SimpleNamespace(token_ids=[4, 5], finish_reason="stop"),
+        ])]
+        parameters = Mock()
+        with patch.dict(sys.modules, {"vllm": SimpleNamespace(SamplingParams=parameters)}):
+            _, samples = generator.samples(Prompts("nq", 0).step("Who?", []),
+                                           CONFIG["grss"] | {"samples": 2}, ("\n\n",))
+        self.assertEqual(samples, [[1, 2, 99], [4, 99]])
+        self.assertNotIn("logits_processors", parameters.call_args.kwargs)
+
+    def test_empty_prediction_scores_zero(self):
+        self.assertEqual(score("", (".",)), (0, 0.0))
 
     def test_bare_answer_phrase_does_not_end_the_multihop_loop(self):
         generator, strt = Mock(), Mock()

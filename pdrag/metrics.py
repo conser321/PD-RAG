@@ -11,6 +11,8 @@ def normalize(text):
 
 
 def score(prediction, references):
+    if not prediction:
+        return 0, 0.0
     prediction = normalize(prediction)
     predicted_tokens = prediction.split()
     em = 0
@@ -21,9 +23,7 @@ def score(prediction, references):
         if {prediction, target} & {"yes", "no", "noanswer"} and prediction != target:
             continue
         target_tokens = target.split()
-        if not predicted_tokens or not target_tokens:
-            f1 = max(f1, float(predicted_tokens == target_tokens))
-            continue
         overlap = sum((Counter(predicted_tokens) & Counter(target_tokens)).values())
-        f1 = max(f1, 2 * overlap / (len(predicted_tokens) + len(target_tokens)))
+        if overlap:
+            f1 = max(f1, 2 * overlap / (len(predicted_tokens) + len(target_tokens)))
     return em, f1

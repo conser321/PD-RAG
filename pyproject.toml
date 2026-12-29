@@ -18,7 +18,7 @@ dependencies = {file = ["requirements.txt"]}
 include = ["pdrag*", "experiments*", "scripts*"]
 
 [tool.setuptools.package-data]
-pdrag = ["icl_examples.json"]
+pdrag = ["icl_examples.json", "seakr_examples.json"]
 
 [tool.setuptools.data-files]
 "share/pd-rag" = ["configs/paper.json"]

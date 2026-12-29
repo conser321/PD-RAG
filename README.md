@@ -24,7 +24,7 @@ The pinned Python dependencies are in [requirements.txt](requirements.txt). Obta
 
 ## Prepare data
 
-Use the designated benchmark splits and the December 20, 2018 English Wikipedia passage collection. The evaluation data, the full directory layout, and the indexing commands are in [docs/data.md](docs/data.md). Once the benchmark archives are available, validate the split sizes and generate the shared sample manifests.
+Use the designated benchmark splits and the December 20, 2018 English Wikipedia passage collection. Single-hop splits contain ten offline candidate passages per question. The evaluation data, the full directory layout, and the indexing commands are in [docs/data.md](docs/data.md). Once the benchmark archives are available, validate the split sizes and generate the shared sample manifests.
 
 ```bash
 python -m scripts.prepare_data --single-archive /path/to/singlehop_data.zip \
@@ -37,7 +37,7 @@ python -m scripts.build_wiki_index --corpus data/dpr/psgs_w100.tsv.gz
 
 | Paper | Entry point | Coverage |
 | --- | --- | --- |
-| Table 1 | `python -m experiments.run_main` | Full evaluation splits on six datasets |
+| Table 1 | `python -m experiments.run_main` | PD-RAG on the full evaluation splits of six datasets |
 | Table 2 | `python -m experiments.run_design_validation --manifest-dir data/manifests` | Six configurations, including DRAGIN (BGE), on six 500-question subsets |
 | Tables 3–4 | `python -m experiments.run_efficiency --manifest-dir data/manifests` | Paired end-to-end times and stage times |
 | Table 5 | `python -m experiments.run_ablation --manifest-dir data/manifests` | Multi-hop ablations on 2Wiki and HotpotQA, applicable variants on NQ |
@@ -47,7 +47,7 @@ python -m scripts.build_wiki_index --corpus data/dpr/psgs_w100.tsv.gz
 Add `--dry-run` to inspect the selected jobs without data or GPU dependencies. To verify the inference environment and Elasticsearch index on one question, use the following command.
 
 ```bash
-python -m experiments.run_main --dataset nq --limit 1 --output outputs/smoke
+python -m experiments.run_main --dataset hotpotqa --limit 1 --output outputs/smoke
 ```
 
 For Llama models stored locally, add `--model llama2_chat=/path/to/Llama-2-7b-chat-hf`. To target a custom Elasticsearch instance, use `--elasticsearch http://localhost:9201 --index wiki`. Runs resume from the question checkpoint when rerun with the same arguments. See [docs/reproduction.md](docs/reproduction.md) for variants, data selection, timing, and the assumptions that affect comparisons with the paper.

@@ -17,7 +17,7 @@ POLICIES = {
     "pdrag": Policy(),
     "reference": Policy("dispersion", "reference", "dispersion", reference=True),
     "dragin_bge": Policy(trigger="rind", query="qfs", final="seakr", joint_query=False),
-    "reference_semantic": Policy("dispersion", "reference", "semantic", reference=True),
+    "reference_semantic": Policy("dispersion", "reference", "semantic", reference=True, joint_query=False),
     "reference_strt": Policy("strt", "reference", "dispersion", reference=True),
     "reference_qrsr": Policy("dispersion", "maximum", "semantic", reference=True),
     "without_strt": Policy(trigger="always"),

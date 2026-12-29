@@ -17,9 +17,11 @@ Use `python -m scripts.prepare_data --single-archive PATH --multi-archive PATH` 
 
 For 2Wiki, put `id_aliases.json` next to `dev.json`. The alias file has one JSON object per line with `Q_id` and `aliases`. If it is missing from the packed archive, get it from the dataset release, place it next to the development split, and rerun preparation against unpacked files. [2WikiMultiHopQA](https://github.com/Alab-NII/2wikimultihop)
 
-Multi-hop QA expects the original development files. IIRC is flattened in source order and questions with answer type `none` are excluded before sampling. For single-hop QA the packed files supply the question and answer list. Their `ctxs` passages are used for the corresponding reference comparisons. PD-RAG retrieves from Wikipedia at inference time. SQuAD does not receive its reading-comprehension passage.
+Multi-hop QA expects the original development files. IIRC is flattened in source order and questions with answer type `none` are excluded before sampling. For single-hop QA the packed files supply the questions, reference answers, and ten offline BM25 candidates per question. PD-RAG accesses these candidates after STRT triggers retrieval, keeping the stored `doc_id` values and candidate order. The BGE reranker uses the original question. SQuAD is evaluated as open-domain QA with its reading-comprehension passage withheld.
 
 The preparation command writes `data/manifests/<dataset>.json` with indices, question IDs, population size and a hash of the ordered population. The supplementary experiments use 500 questions sampled uniformly without replacement with seed 20261013. The local sampling rule is `random.Random(f"{seed}:{dataset}").sample` with indices sorted back into dataset order. This follows the original project's saved manifests for the three ablation datasets and applies the same rule to the other three.
+
+Sample-based suites can also read previously saved question records with `--subset-dir data/ablation_subsets/seed_20261013_n500` for datasets present in that directory. These records preserve the original dataset indices and candidate order. For 2Wiki, provide the same alias file used for the full split.
 
 ## Wikipedia and Elasticsearch
 

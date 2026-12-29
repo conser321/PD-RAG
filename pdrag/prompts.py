@@ -8,6 +8,9 @@ import re
 
 ANSWER_CUE = re.compile(r"\b(?:so\s+)?the answer is\b\s*:?\s*", re.IGNORECASE)
 STOPS = ("\n\n", "\nQuestion:", "\nContext:")
+SEAKR_STOPS = ("\n\n", "\nQuestion:", "\nContext")
+SEAKR_ANSWER = re.compile(r"the answer is(?:\s*:\s*)?(.*?)[,.]|[.?!]\s*([^?!]*?)\s+is the answer\b",
+                          re.IGNORECASE | re.DOTALL)
 CUE = "So the answer is"
 FINAL_CUE = re.compile(r"\bso\s+the answer is\b", re.IGNORECASE)
 
@@ -20,10 +23,18 @@ class Prompt:
 
 
 class Prompts:
+    examples_path = "icl_examples.json"
+
     def __init__(self, dataset, n_shot):
-        examples = json.loads(files("pdrag").joinpath("icl_examples.json").read_text(encoding="utf-8"))
+        self.dataset = dataset
+        self.n_shot = n_shot
+        examples = json.loads(files("pdrag").joinpath(self.examples_path).read_text(encoding="utf-8"))
         selected = examples.get(dataset, examples["simple"])[:n_shot]
-        self.demos = "".join(
+        self.demos = self.format_demos(selected)
+
+    @staticmethod
+    def format_demos(selected):
+        return "".join(
             f"Question: {row['question']}\nAnswer: "
             + "\n".join(row["cot"])
             + f"\n{CUE} {row['answer'].rstrip('.')}.\n\n"
@@ -58,6 +69,36 @@ class Prompts:
             f"{self.demos}Context:\n{self.documents(documents)}\n"
             f"Answer in the same format as before.\nQuestion: {question}\nAnswer:"
         )
+
+
+class SeaKRPrompts(Prompts):
+    examples_path = "seakr_examples.json"
+
+    @staticmethod
+    def format_demos(selected):
+        demos = []
+        for item in selected:
+            steps = " ".join(f"{step.replace('.', ' ').strip()}." for step in item["cot"])
+            demos.append(f"Question: {item['question']}\nAnswer: {steps} {CUE} {item['answer'].rstrip('.')}.")
+        return "\n\n".join(demos) + "\n\n"
+
+    def step(self, question, reasoning, documents=()):
+        text = self.demos
+        if documents:
+            context = "\n".join(f"[{i}] {doc if isinstance(doc, str) else doc.text}"
+                                for i, doc in enumerate(documents, 1))
+            text += f"Context: {context}\n"
+        text += "Answer in the same format as before. \nQuestion: "
+        question_span = (len(text), len(text) + len(question))
+        text += question + "\nAnswer: "
+        start = len(text)
+        text += " ".join(f"{step.replace('.', '')}." for step in reasoning)
+        return Prompt(text, (question_span, (start, len(text))))
+
+
+def seakr_answer(text):
+    match = SEAKR_ANSWER.search(text)
+    return (match[1] or match[2] or "").strip() if match else ""
 
 
 def extract_answer(text, *, cue_in_prompt=False):

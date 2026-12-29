@@ -58,6 +58,10 @@ def load_questions(dataset, path, *, expected=None, aliases_path=None):
     if expected is not None and len(rows) != expected:
         raise ValueError(f"{dataset}: expected {expected} questions, found {len(rows)} in {path}")
 
+    return parse_questions(dataset, enumerate(rows), aliases_path)
+
+
+def parse_questions(dataset, indexed_rows, aliases_path):
     aliases = {}
     if dataset == "twowikihop" and aliases_path is not None:
         with Path(aliases_path).open(encoding="utf-8-sig") as handle:
@@ -65,7 +69,7 @@ def load_questions(dataset, path, *, expected=None, aliases_path=None):
                        for row in [json.loads(line)]}
 
     questions = []
-    for index, row in enumerate(rows):
+    for index, row in indexed_rows:
         qid = str(row.get("qid") or row.get("_id") or f"{dataset}_index_{index}")
         question = str(row["question"]).strip()
         if not question:
@@ -73,22 +77,39 @@ def load_questions(dataset, path, *, expected=None, aliases_path=None):
         reference = answers(row.get("answer", row.get("answers")))
         extra = aliases.get(row.get("answer_id"), [])
         contexts = tuple(
-            (str(ctx.get("id", f"{qid}:{rank}")), str(ctx.get("doc") or ctx.get("text") or ""))
+            (str(ctx.get("doc_id") or ctx.get("id") or f"{qid}:{rank}"),
+             str(ctx.get("doc") or ctx.get("text") or ""))
             for rank, ctx in enumerate(row.get("ctxs") or [])
         ) if dataset in {"nq", "tq", "sq"} else ()
         questions.append(Question(index, qid, question, reference + tuple(extra), contexts))
     return questions
 
 
-def subset_manifest(dataset, records, sample):
+def subset_indices(dataset, population_size, sample):
     count = sample["size"]
-    if count < 1 or count > len(records):
-        raise ValueError(f"{dataset}: cannot sample {count} of {len(records)} questions")
-    seed = sample["seed"]
-    indices = sorted(random.Random(f"{seed}:{dataset}").sample(range(len(records)), count))
+    if not 1 <= count <= population_size:
+        raise ValueError(f"{dataset}: cannot sample {count} of {population_size} questions")
+    return sorted(random.Random(f"{sample['seed']}:{dataset}").sample(range(population_size), count))
+
+
+def load_saved_subset(dataset, path, population_size, sample, aliases_path=None):
+    saved = read_json(path)
+    entries = saved["entries"]
+    indices = [entry["dataset_index"] for entry in entries]
+    expected = (dataset, sample["seed"], sample["size"], population_size)
+    actual = (saved["dataset"], saved["seed"], saved["num_questions"], saved["population_count"])
+    if actual != expected or indices != subset_indices(dataset, population_size, sample):
+        raise ValueError(f"{path}: saved questions do not match the shared {dataset} sample")
+    if saved["entries_sha256"] != digest(entries):
+        raise ValueError(f"{path}: saved questions do not match their checksum")
+    return parse_questions(dataset, zip(indices, entries), aliases_path)
+
+
+def subset_manifest(dataset, records, sample):
+    indices = subset_indices(dataset, len(records), sample)
     population = [[row.qid, row.text] for row in records]
     return {
-        "dataset": dataset, "seed": seed, "size": count, "population_size": len(records),
+        "dataset": dataset, "seed": sample["seed"], "size": sample["size"], "population_size": len(records),
         "population_sha256": digest(population),
         "samples": [{"index": index, "qid": records[index].qid} for index in indices],
     }

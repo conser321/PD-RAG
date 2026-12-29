@@ -31,6 +31,7 @@
     "dispersion_threshold": -6.0,
     "token_uncertainty_max": 0.1,
     "multihop_recall": 3,
+    "singlehop_recall": 3,
     "simple_prefix_tokens": 35,
     "max_cached_docs": 5
   },

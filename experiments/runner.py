@@ -8,7 +8,7 @@ from pathlib import Path
 import sqlite3
 import sysconfig
 
-from pdrag.data import load_questions, read_json, select_subset
+from pdrag.data import load_questions, load_saved_subset, read_json, select_subset
 from pdrag.metrics import score
 from pdrag.policies import POLICIES
 
@@ -158,12 +158,17 @@ def inputs(job, args, config):
     aliases = path.with_name("id_aliases.json") if job.dataset == "twowikihop" else None
     if args.limit and aliases and not aliases.exists():
         aliases = None
-    questions = load_questions(job.dataset, path, expected=None if args.limit else settings["size"],
-                               aliases_path=aliases)
-    if job.split == "sample":
-        manifest = args.manifest_dir / f"{job.dataset}.json" if args.manifest_dir else None
-        if not args.limit or manifest is not None or len(questions) >= config["subset"]["size"]:
-            questions = select_subset(job.dataset, questions, config["subset"], manifest)
+    subset_dir = getattr(args, "subset_dir", None)
+    if subset_dir is not None:
+        path = subset_dir / f"{job.dataset}.json"
+        questions = load_saved_subset(job.dataset, path, settings["size"], config["subset"], aliases)
+    else:
+        questions = load_questions(job.dataset, path, expected=None if args.limit else settings["size"],
+                                   aliases_path=aliases)
+        if job.split == "sample":
+            manifest = args.manifest_dir / f"{job.dataset}.json" if args.manifest_dir else None
+            if not args.limit or manifest is not None or len(questions) >= config["subset"]["size"]:
+                questions = select_subset(job.dataset, questions, config["subset"], manifest)
     questions = questions[:args.limit] if args.limit else questions
     if not questions:
         raise ValueError(f"No questions selected for {job.dataset}")
@@ -260,7 +265,12 @@ def main(suite):
     parser.add_argument("--model", action="append", default=[], metavar="BACKBONE=PATH")
     parser.add_argument("--revision", action="append", default=[], metavar="BACKBONE=REVISION")
     parser.add_argument("--data-root", type=Path, default=Path("data"))
-    parser.add_argument("--manifest-dir", type=Path)
+    samples = parser.add_mutually_exclusive_group()
+    samples.add_argument("--manifest-dir", type=Path)
+    if suite != "main":
+        samples.add_argument("--subset-dir", type=Path, help="Read the saved 500-question dataset files")
+    else:
+        parser.set_defaults(subset_dir=None)
     parser.add_argument("--output", type=Path, default=Path("outputs") / suite)
     parser.add_argument("--elasticsearch", default="http://localhost:9200")
     parser.add_argument("--index")

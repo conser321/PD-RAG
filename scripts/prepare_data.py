@@ -53,11 +53,13 @@ def main():
         archive = args.single_archive if settings["rounds"] == 1 else args.multi_archive
         if archive:
             extract_member(archive, path, relative)
-            if aliases:
+            if aliases and not aliases.is_file():
                 extract_member(archive, aliases, relative.with_name(aliases.name))
         records = load_questions(dataset, path, expected=settings["size"], aliases_path=aliases)
-        if settings["rounds"] == 1 and any(not row.contexts for row in records):
-            raise ValueError(f"{path}: the comparison experiments require the packed top-10 contexts")
+        if settings["rounds"] == 1:
+            recall = config["retrieval"]["recall"]
+            if any(len(row.contexts) < recall for row in records):
+                raise ValueError(f"{path}: each question requires {recall} offline candidate passages")
         manifest = subset_manifest(dataset, records, config["subset"])
         output = destination / f"{dataset}.json"
         if output.exists() and read_json(output) != manifest:

@@ -1,354 +1,320 @@
 {
+  "simple": [
+    {
+      "question": "Who sang Waiting for a Girl Like You?",
+      "cot": [
+        "Foreigner recorded Waiting for a Girl Like You for the album 4."
+      ],
+      "answer": "Foreigner"
+    },
+    {
+      "question": "Who played Charlie Bucket in the original Charlie and the Chocolate Factory?",
+      "cot": [
+        "Peter Gardner Ostrum played Charlie Bucket in the 1971 film Willy Wonka & the Chocolate Factory."
+      ],
+      "answer": "Peter Gardner Ostrum"
+    },
+    {
+      "question": "When did big air snowboarding become an Olympic sport?",
+      "cot": [
+        "Snowboarding big air made its Olympic debut at the 2018 Winter Olympics in PyeongChang."
+      ],
+      "answer": "2018"
+    },
+    {
+      "question": "Which innovation for the car was developed by Prince Henry of Prussia in 1911?",
+      "cot": [
+        "Prince Henry of Prussia developed windshield wipers for cars in 1911."
+      ],
+      "answer": "Windshield wipers"
+    },
+    {
+      "question": "How is Joan Molinsky better known?",
+      "cot": [
+        "Joan Molinsky used the professional name Joan Rivers."
+      ],
+      "answer": "Joan Rivers"
+    },
+    {
+      "question": "Who found the remains of the Titanic?",
+      "cot": [
+        "Oceanographer Robert Ballard led the expedition that located the wreck of the Titanic."
+      ],
+      "answer": "Robert Ballard"
+    },
+    {
+      "question": "In what year was the College of Engineering at Notre Dame formed?",
+      "cot": [
+        "Notre Dame established its College of Engineering in 1920."
+      ],
+      "answer": "1920"
+    },
+    {
+      "question": "What state does Montana border to the south?",
+      "cot": [
+        "Wyoming lies along Montana's southern border."
+      ],
+      "answer": "Wyoming"
+    },
+    {
+      "question": "On November 6, in Washington, D.C., who predicted a worldwide recession for 2009?",
+      "cot": [
+        "Speaking in Washington, D.C., on November 6, 2008, the IMF forecast a worldwide recession for 2009."
+      ],
+      "answer": "the IMF"
+    },
+    {
+      "question": "What conquistador landed in Florida in 1539?",
+      "cot": [
+        "Hernando de Soto landed in Florida in 1539."
+      ],
+      "answer": "Hernando de Soto"
+    }
+  ],
   "twowikihop": [
     {
-      "question": "Who was born first out of Martin Hodge and Ivania Martinich?",
+      "question": "Where was the place of burial of the performer of song There Is So Much World To See?",
       "cot": [
-        "Martin Hodge was born on 4 February 1959.",
-        "Ivania Martinich was born on 25 July 1995.",
-        "Thus, 4 February 1959 is earlier than 25 July 1995 and Martin Hodge was born first."
+        "Elvis Presley performed There Is So Much World to See.",
+        "Presley was buried at Graceland."
       ],
-      "answer": "Martin Hodge"
+      "answer": "Graceland"
     },
     {
-      "question": "When did the director of film Hypocrite (Film) die?",
+      "question": "When did Fatima Bint Mubarak Al Ketbi's husband die?",
       "cot": [
-        "The film Hypocrite was directed by Miguel Morayta.",
-        "Miguel Morayta died on 19 June 2013."
+        "Fatima bint Mubarak Al Ketbi was married to Zayed bin Sultan Al Nahyan.",
+        "Zayed bin Sultan Al Nahyan died on 2 November 2004."
       ],
-      "answer": "19 June 2013"
+      "answer": "2 November 2004"
     },
     {
-      "question": "Are both Kurram Garhi and Trojkrsti located in the same country?",
+      "question": "Are both businesses, Vakıfbank and Infopro Sdn Bhd, located in the same country?",
       "cot": [
-        "Kurram Garhi is located in the country of Pakistan.",
-        "Trojkrsti is located in the country of Republic of Macedonia.",
-        "Thus, they are not in the same country."
+        "VakıfBank is based in Turkey.",
+        "Infopro Sdn Bhd is based in Malaysia, so the businesses are in different countries."
       ],
       "answer": "no"
     },
     {
-      "question": "Do the director of film Coolie No. 1 (1995 Film) and the director of film The Sensational Trial have the same nationality?",
+      "question": "Which film was released more recently, Die schöne Lurette or Sabhash?",
       "cot": [
-        "Coolie No. 1 (1995 film) was directed by David Dhawan.",
-        "The Sensational Trial was directed by Karl Freund.",
-        "David Dhawan's nationality is India.",
-        "Karl Freund's nationality is Germany.",
-        "Thus, they do not have the same nationality."
+        "Die schöne Lurette was released in 1960.",
+        "Sabhash was released in 2000, making it the more recent film."
       ],
-      "answer": "no"
+      "answer": "Sabhash"
     },
     {
-      "question": "Who is Boragchin (Wife Of Ögedei)'s father-in-law?",
+      "question": "Why did the founder of university University Of Birmingham die?",
       "cot": [
-        "Boragchin is married to Ögedei Khan.",
-        "Ögedei Khan's father is Genghis Khan.",
-        "Thus, Boragchin's father-in-law is Genghis Khan."
+        "Joseph Chamberlain founded the University of Birmingham.",
+        "Chamberlain died of a stroke."
       ],
-      "answer": "Genghis Khan"
+      "answer": "stroke"
     },
     {
-      "question": "When did the director of film Laughter In Hell die?",
+      "question": "Which film has the director born later, A Flame In My Heart or Butcher, Baker, Nightmare Maker?",
       "cot": [
-        "The film Laughter In Hell was directed by Edward L. Cahn.",
-        "Edward L. Cahn died on August 25, 1963."
+        "Alain Tanner directed A Flame in My Heart and was born in 1929.",
+        "William Asher directed Butcher, Baker, Nightmare Maker and was born in 1921, so Tanner was born later."
       ],
-      "answer": "August 25, 1963"
+      "answer": "A Flame In My Heart"
     },
     {
-      "question": "Who is the grandchild of Krishna Shah (Nepalese Royal)?",
+      "question": "When was the director of film Private Hell 36 born?",
       "cot": [
-        "Krishna Shah has a child named Rudra Shah.",
-        "Rudra Shah has a child named Prithvipati Shah.",
-        "Thus, Krishna Shah has a grandchild named Prithvipati Shah."
+        "Don Siegel directed Private Hell 36.",
+        "Siegel was born on October 26, 1912."
       ],
-      "answer": "Prithvipati Shah"
+      "answer": "October 26, 1912"
     },
     {
-      "question": "Where did the director of film Maddalena (1954 Film) die?",
+      "question": "What is the place of birth of the director of film Prince Of The Plains?",
       "cot": [
-        "The film Maddalena is directed by Augusto Genina.",
-        "Augusto Genina died in Rome."
+        "Philip Ford directed Prince of the Plains.",
+        "Ford was born in Portland, Maine."
       ],
-      "answer": "Rome"
+      "answer": "Portland, Maine"
     },
     {
-      "question": "What is the cause of death of Grand Duke Alexei Alexandrovich Of Russia's mother?",
+      "question": "Who is the mother-in-law of Andrew Murray (Scottish Soldier)?",
       "cot": [
-        "The mother of Grand Duke Alexei Alexandrovich of Russia is Maria Alexandrovna.",
-        "Maria Alexandrovna died from tuberculosis."
+        "Andrew Murray was married to Christina Bruce.",
+        "Christina Bruce was the daughter of Marjorie, Countess of Carrick."
       ],
-      "answer": "tuberculosis"
+      "answer": "Marjorie, Countess of Carrick"
     },
     {
-      "question": "Which film has the director died later, The Gal Who Took the West or Twenty Plus Two?",
+      "question": "Are Arcata–Eureka Airport and Lake Charles Regional Airport both located in the same country?",
       "cot": [
-        "The film Twenty Plus Two was directed by Joseph M. Newman.",
-        "The Gal Who Took the West was directed by Frederick de Cordova.",
-        "Joseph M. Newman died on January 23, 2006.",
-        "Fred de Cordova died on September 15, 2001.",
-        "Thus, January 23, 2006 is later than September 15, 2001, and the person to die later from the two is Twenty Plus Two."
+        "Arcata–Eureka Airport is in the United States.",
+        "Lake Charles Regional Airport is also in the United States."
       ],
-      "answer": "Twenty Plus Two"
+      "answer": "yes"
     }
   ],
   "hotpotqa": [
     {
-      "question": "Jeremy Theobald and Christopher Nolan share what profession?",
+      "question": "The 1988 American comedy film, The Great Outdoors, starred a four-time Academy Award nominee, who received a star on the Hollywood Walk of Fame in what year?",
       "cot": [
-        "Jeremy Theobald is an actor and producer.",
-        "Christopher Nolan is a director, producer, and screenwriter.",
-        "Therefore, they both share the profession of being a producer."
+        "Annette Bening appeared in The Great Outdoors and earned four Academy Award nominations.",
+        "Bening received a star on the Hollywood Walk of Fame in 2006."
       ],
-      "answer": "producer"
+      "answer": "2006"
     },
     {
-      "question": "What film directed by Brian Patrick Butler was inspired by a film directed by F.W. Murnau?",
+      "question": "American politician Joe Heck ran unsuccessfully against Democrat Catherine Cortez Masto, a woman who previously served as the 32nd Attorney General of where?",
       "cot": [
-        "Brian Patrick Butler directed the film The Phantom Hour.",
-        "The Phantom Hour was inspired by the films such as Nosferatu and The Cabinet of Dr. Caligari.",
-        "Of these Nosferatu was directed by F.W. Murnau."
+        "Joe Heck lost the Senate race to Catherine Cortez Masto.",
+        "Cortez Masto previously served as Nevada's 32nd attorney general."
       ],
-      "answer": "The Phantom Hour"
+      "answer": "Nevada"
     },
     {
-      "question": "How many episodes were in the South Korean television series in which Ryu Hye-young played Bo-ra?",
+      "question": "Which state does the drug stores, of which the CEO is Warren Bryant, are located?",
       "cot": [
-        "The South Korean television series in which Ryu Hye-young played Bo-ra is Reply 1988.",
-        "The number of episodes Reply 1988 has is 20."
+        "Warren Bryant was the CEO of Longs Drugs before its acquisition by CVS/Caremark.",
+        "Longs Drugs operated drugstores across Hawaii."
       ],
-      "answer": "20"
+      "answer": "Hawaii"
     },
     {
-      "question": "Were Lonny and Allure both founded in the 1990s?",
+      "question": "Which band was founded first, Hole, the rock band that Courtney Love was a frontwoman of, or The Wolfhounds?",
       "cot": [
-        "Lonny (magazine) was founded in 2009.",
-        "Allure (magazine) was founded in 1991.",
-        "Thus, of the two, only Allure was founded in 1990s."
+        "Courtney Love formed Hole in 1989.",
+        "The Wolfhounds formed in 1985, four years earlier."
+      ],
+      "answer": "The Wolfhounds"
+    },
+    {
+      "question": "Chang Ucchin was born in korea during a time that ended with the conclusion of what?",
+      "cot": [
+        "Chang Ucchin was born while Korea was under Japanese colonial rule.",
+        "Japanese rule in Korea ended with the conclusion of World War II."
+      ],
+      "answer": "World War II"
+    },
+    {
+      "question": "Are both The New Pornographers and Kings of Leon American rock bands?",
+      "cot": [
+        "The New Pornographers are a Canadian band.",
+        "Kings of Leon are an American band, so the two are not both American."
       ],
       "answer": "no"
     },
     {
-      "question": "Vertical Limit stars which actor who also played astronaut Alan Shepard in 'The Right Stuff'?",
+      "question": "750 7th Avenue and 101 Park Avenue, are located in which city?",
       "cot": [
-        "The actor who played astronaut Alan Shepard in 'The Right Stuff' is Scott Glenn.",
-        "The movie Vertical Limit also starred Scott Glenn."
+        "750 Seventh Avenue is an office tower in New York City.",
+        "101 Park Avenue is also a skyscraper in New York City."
       ],
-      "answer": "Scott Glenn"
+      "answer": "New York City"
     },
     {
-      "question": "What was the 2014 population of the city where Lake Wales Medical Center is located?",
+      "question": "Who was born first, Pablo Trapero or Aleksander Ford?",
       "cot": [
-        "Lake Wales Medical Center is located in the city of Lake Wales, Polk County, Florida.",
-        "The population of Lake Wales in 2014 was 15,140."
+        "Pablo Trapero was born in 1971.",
+        "Aleksander Ford was born in 1908, so Ford was born first."
       ],
-      "answer": "15,140"
+      "answer": "Aleksander Ford"
     },
     {
-      "question": "Who was born first? Jan de Bont or Raoul Walsh?",
+      "question": "What profession does Nicholas Ray and Elia Kazan have in common?",
       "cot": [
-        "Jan de Bont was born on 22 October 1943.",
-        "Raoul Walsh was born on March 11, 1887.",
-        "Thus, Raoul Walsh was born the first."
+        "Nicholas Ray directed films such as Rebel Without a Cause.",
+        "Elia Kazan also worked as a director."
       ],
-      "answer": "Raoul Walsh"
+      "answer": "director"
     },
     {
-      "question": "In what country was Lost Gravity manufactured?",
+      "question": "Where is the company that purchased Aixam based in?",
       "cot": [
-        "The Lost Gravity (roller coaster) was manufactured by Mack Rides.",
-        "Mack Rides is a German company."
+        "Polaris Industries acquired Aixam-Mega in 2013.",
+        "Polaris Industries is based in Roseau, Minnesota, USA."
       ],
-      "answer": "Germany"
-    },
-    {
-      "question": "Which of the following had a debut album entitled 'We Have an Emergency': Hot Hot Heat or The Operation M.D.?",
-      "cot": [
-        "The debut album of the band 'Hot Hot Heat' was 'Make Up the Breakdown'.",
-        "The debut album of the band 'The Operation M.D.' was 'We Have an Emergency'."
-      ],
-      "answer": "The Operation M.D."
-    },
-    {
-      "question": "How many awards did the 'A Girl Like Me' singer win at the American Music Awards of 2012?",
-      "cot": [
-        "The singer of 'A Girl Like Me' is Rihanna.",
-        "In the American Music Awards of 2012, Rihanna won one award."
-      ],
-      "answer": "one"
+      "answer": "Roseau, Minnesota, USA"
     }
   ],
   "iirc": [
     {
-      "question": "What is the age difference between the kicker and the quarterback for the Chargers?",
+      "question": "How many times did the man Mari George rode in the pace car with in 2011 win the Indianapolis 500?",
       "cot": [
-        "The kicker for the Chargers is Nate Kaeding.",
-        "The quarterback (QB) for the Chargers is Philip Rivers.",
-        "Nate Kaeding was born in the year 1982.",
-        "Philip Rivers was born in the year 1981.",
-        "Thus, the age difference between them is of 1 year."
+        "Mari George rode in the 2011 pace car with A. J. Foyt.",
+        "Foyt won the Indianapolis 500 on four occasions."
       ],
-      "answer": "1"
+      "answer": "four times"
     },
     {
-      "question": "How many years was the ship that took the battalion from New South Wales to Ceylon in service?",
+      "question": "When was the company that certified the song's \"gold\" status founded?",
       "cot": [
-        "The ship that took the battalion from New South Wales to Ceylon is General Hewitt.",
-        "General Hewitt was launched in Calcutta in 1811.",
-        "General Hewitt was sold for a hulk or to be broken up in 1864.",
-        "So she served for a total of 1864 - 1811 = 53 years."
+        "The Recording Industry Association of America certified Heartbreak on a Full Moon as gold.",
+        "The association was formed in 1952."
       ],
-      "answer": "53"
+      "answer": "1952"
     },
     {
-      "question": "What year was the theatre that held the 2016 NFL Draft built?",
+      "question": "In what year was the person born who Lack began learning violin from at age six?",
       "cot": [
-        "The theatre that held the 2016 NFL Draft is Auditorium Theatre.",
-        "The Auditorium Theatre was built in 1889."
+        "Fredell Lack started studying violin with Tosca Berger at age six.",
+        "Tosca Berger Kramer was born in 1903."
       ],
-      "answer": "1889"
+      "answer": "1903"
     },
     {
-      "question": "How long had Milan been established by the year that Nava returned there as a reserve in the first team's defense?",
+      "question": "Was Madduma Bandara still alive when Ehelepola Nilame died?",
       "cot": [
-        "Nava returned to Milan as a reserve in the first team's defense in the year 1990.",
-        "Milan had been established in the year 1899.",
-        "Thus, Milan had been established for 1990 - 1899 = 91 years when Nava returned to Milan as a reserve in the first team's defense."
+        "Ehelepola Nilame died in 1829.",
+        "Madduma Bandara was executed in 1814, before Nilame died."
       ],
-      "answer": "91"
+      "answer": "no"
     },
     {
-      "question": "When was the town Scott was born in founded?",
+      "question": "In what city was the artist Bolland wrote a 15,000-word dissertation on born?",
       "cot": [
-        "Scott was born in the town of Cooksville, Illinois.",
-        "Cooksville was founded in the year 1882."
+        "Brian Bolland wrote his dissertation on Neal Adams.",
+        "Adams was born on Governors Island in New York City."
       ],
-      "answer": "1882"
+      "answer": "New York City"
     },
     {
-      "question": "In what country did Wright leave the French privateers?",
+      "question": "How many NCAA football championships have been won by the college that Peyton Manning attended?",
       "cot": [
-        "Wright left the French privateers in Bluefield's river.",
-        "Bluefields is the capital of the South Caribbean Autonomous Region (RAAS) in the country of Nicaragua."
+        "Peyton Manning attended the University of Tennessee.",
+        "Tennessee Volunteers football has won six national titles."
       ],
-      "answer": "Nicaragua"
+      "answer": "six"
     },
     {
-      "question": "Who plays the A-Team character that Dr. Hibbert fashioned his hair after?",
+      "question": "What city is the college that Ruel Brathwaite moved onto after completing his studies?",
       "cot": [
-        "Dr. Hibbert fashioned his hair after Mr. T from The A-Team.",
-        "Mr T.'s birthname is Lawrence Tureaud."
+        "Ruel Brathwaite went on to attend Loughborough University.",
+        "The university is in the town of Loughborough."
       ],
-      "answer": "Lawrence Tureaud"
+      "answer": "Loughborough"
     },
     {
-      "question": "How many people attended the conference held near Berlin in January 1942?",
+      "question": "Was John Bazely older than Sir Alexander Hood when John Cooke was baptized?",
       "cot": [
-        "The conference held near Berlin in January 1942 is Wannsee Conference.",
-        "Wannsee Conference was attended by 15 people."
+        "John Cooke was baptized in 1762. John Bazely was born in 1740.",
+        "Alexander Hood was born in 1726, so Bazely was the younger of the two."
       ],
-      "answer": "15"
+      "answer": "no"
     },
     {
-      "question": "When did the country Ottwalt went into exile in founded?",
+      "question": "In what year did Hellhammer become Celtic Frost?",
       "cot": [
-        "Ottwalt went into exile in the country of Denmark.",
-        "Denmark has been inhabited since around 12,500 BC."
-      ],
-      "answer": "12,500 BC"
-    },
-    {
-      "question": "When was the J2 club Uki played for in 2001 founded?",
-      "cot": [
-        "The J2 club that Uki played for is Montedio Yamagata.",
-        "Montedio Yamagata was founded in 1984."
+        "The Swiss band Hellhammer later became Celtic Frost.",
+        "The change to Celtic Frost took place in 1984."
       ],
       "answer": "1984"
-    }
-  ],
-  "simple": [
-    {
-      "question": "Nobody Loves You was written by John Lennon and released on what album that was issued by Apple Records, and was written, recorded, and released during his 18 month separation from Yoko Ono?",
-      "cot": [
-        "The album issued by Apple Records, and written, recorded, and released during John Lennon's 18 month separation from Yoko Ono is Walls and Bridges.",
-        "Nobody Loves You was written by John Lennon on Walls and Bridges album."
-      ],
-      "answer": "Walls and Bridges"
     },
     {
-      "question": "What is known as the Kingdom and has National Route 13 stretching towards its border?",
+      "question": "Did Ollie Murphy play for any teams other than 'the Royals'?",
       "cot": [
-        "Cambodia is officially known as the Kingdom of Cambodia.",
-        "National Route 13 stretches towards the border to Cambodia."
+        "Ollie Murphy played for the Royals, the Meath team.",
+        "He also played club football for Carnaross."
       ],
-      "answer": "Cambodia"
-    },
-    {
-      "question": "Jeremy Theobald and Christopher Nolan share what profession?",
-      "cot": [
-        "Jeremy Theobald is an actor and producer.",
-        "Christopher Nolan is a director, producer, and screenwriter.",
-        "Therefore, they both share the profession of being a producer."
-      ],
-      "answer": "producer"
-    },
-    {
-      "question": "What film directed by Brian Patrick Butler was inspired by a film directed by F.W. Murnau?",
-      "cot": [
-        "Brian Patrick Butler directed the film The Phantom Hour.",
-        "The Phantom Hour was inspired by the films such as Nosferatu and The Cabinet of Dr. Caligari.",
-        "Of these Nosferatu was directed by F.W. Murnau."
-      ],
-      "answer": "The Phantom Hour"
-    },
-    {
-      "question": "Vertical Limit stars which actor who also played astronaut Alan Shepard in 'The Right Stuff'?",
-      "cot": [
-        "The actor who played astronaut Alan Shepard in 'The Right Stuff' is Scott Glenn.",
-        "The movie Vertical Limit also starred Scott Glenn."
-      ],
-      "answer": "Scott Glenn"
-    },
-    {
-      "question": "Which car, produced by Ferrari from 1962 to 1964 for homologation into the FIA's Group 3 Grand Touring Car category inspired the Vandenbrink GTO?",
-      "cot": [
-        "The car produced by Ferrari from 1962 to 1964 for homologation into the FIA's Group 3 Grand Touring Car category is the Ferrari 250 GTO.",
-        "The Ferrari 250 GTO also inspired the Vandenbrink GTO's styling."
-      ],
-      "answer": "Ferrari 250 GTO"
-    },
-    {
-      "question": "The actor that stars as Joe Proctor on the series 'Power' also played a character on 'Entourage' that has what last name?",
-      "cot": [
-        "The actor that stars as Joe Proctor on the series 'Power' is Jerry Ferrara.",
-        "Jerry Ferrara also played a character on Entourage named Turtle Assante.",
-        "Thus, Turtle Assante's last name is Assante."
-      ],
-      "answer": "Assante"
-    },
-    {
-      "question": "In which country did this Australian who was detained in Guantanamo Bay detention camp and published 'Guantanamo: My Journey' receive para-military training?",
-      "cot": [
-        "The Australian who was detained in Guantanamo Bay detention camp and published 'Guantanamo: My Journey' is David Hicks.",
-        "David Hicks received his para-military training in Afghanistan."
-      ],
-      "answer": "Afghanistan"
-    },
-    {
-      "question": "Does The Border Surrender or Unsane have more members?",
-      "cot": [
-        "The Border Surrender band has the following members: Keith Austin, Simon Shields, Johnny Manning, and Mark Austin.",
-        "That is, it has 4 members.",
-        "Unsane is a trio of 3 members.",
-        "Thus, The Border Surrender has more members."
-      ],
-      "answer": "The Border Surrender"
-    },
-    {
-      "question": "Who wrote the novel Pride and Prejudice?",
-      "cot": [
-        "Pride and Prejudice is a novel by Jane Austen."
-      ],
-      "answer": "Jane Austen"
+      "answer": "yes"
     }
   ]
 }
