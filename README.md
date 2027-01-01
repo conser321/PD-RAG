@@ -4,7 +4,7 @@
 
 PD-RAG uses three decisions during open-domain question answering.
 
-- **STRT** makes a retrieval decision from token predictive entropy and last-layer attention from later tokens.
+- **ASRT** combines predictive entropy and subsequent attention, normalizes token salience within each step, and compares the mean of the top two scores with a calibrated threshold.
 - **QRSR** uses salient positions to reformulate the query, retrieves passages with BM25, and refines evidence with a BGE cross-encoder.
 - **GRSS** uses the geometric dispersion of sampled EOS states to choose between an answer from the reasoning cache and one from the knowledge cache.
 
@@ -41,8 +41,13 @@ python -m scripts.build_wiki_index --corpus data/dpr/psgs_w100.tsv.gz
 | Table 2 | `python -m experiments.run_design_validation --manifest-dir data/manifests` | Six configurations, including DRAGIN (BGE), on six 500-question subsets |
 | Tables 3–4 | `python -m experiments.run_efficiency --manifest-dir data/manifests` | Paired end-to-end times and stage times |
 | Table 5 | `python -m experiments.run_ablation --manifest-dir data/manifests` | Multi-hop ablations on 2Wiki and HotpotQA, applicable variants on NQ |
-| Table 6 | `python -m experiments.run_threshold_sensitivity --manifest-dir data/manifests` | Retrieval thresholds 0.3 to 1.0 on the 2Wiki and HotpotQA ablation subsets |
-| Table 7 | `python -m experiments.run_backbones --manifest-dir data/manifests` | Four Llama backbones on 2Wiki, HotpotQA, and NQ |
+| Table 6 | `python -m experiments.run_calibration --dataset DATASET --training-file PATH` | Label-free calibration on 500 training questions |
+| Table 7 | `python -m experiments.run_trigger_comparison --manifest-dir data/manifests` | ASRT and RIND on 2Wiki, HotpotQA and NQ |
+| Table 8 | `python -m experiments.run_salient_token_sensitivity --manifest-dir data/manifests` | Top-`m` from 1 to 5 |
+| Table 9 | `python -m experiments.run_threshold_sensitivity --manifest-dir data/manifests` | Target trigger rates from 10% to 60% |
+| Table 10 | `python -m experiments.run_backbones --manifest-dir data/manifests` | Four Llama backbones on 2Wiki, HotpotQA, and NQ |
+
+Default evaluations use the thresholds in Table 6. Generate the training-split calibration files before running Tables 8 and 9.
 
 Add `--dry-run` to inspect the selected jobs without data or GPU dependencies. To verify the inference environment and Elasticsearch index on one question, use the following command.
 

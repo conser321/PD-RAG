@@ -13,6 +13,7 @@ from unittest.mock import Mock, patch
 import torch
 
 from experiments.runner import jobs_for, run_job
+from pdrag.calibration import calibration_settings, empirical_quantile
 from pdrag.data import Question, read_json, subset_manifest
 from pdrag.dragin import DRAGIN
 from pdrag.generation import Completion, VLLMGenerator
@@ -23,14 +24,14 @@ from pdrag.policies import POLICIES
 from pdrag.prompts import Prompts
 from pdrag.qrsr import QRSR
 from pdrag.retrieval import Document
-from pdrag.strt import Salience, SalientToken, subsequent_attention
+from pdrag.asrt import Salience, SalientToken, subsequent_attention
 
 
 CONFIG = read_json(Path(__file__).resolve().parents[1] / "configs/paper.json")
 
 
 class PaperDecisions(unittest.TestCase):
-    def test_strict_subsequent_attention_and_first_hit_sentence(self):
+    def test_asrt_normalizes_and_aggregates_top_tokens_across_sentences(self):
         causal = torch.tensor([[1.0, 0.0, 0.0], [0.2, 0.8, 0.0], [0.6, 0.1, 0.3]])
         torch.testing.assert_close(subsequent_attention(causal), torch.tensor([0.6, 0.1, 0.0]))
         tokens = [
@@ -39,9 +40,14 @@ class PaperDecisions(unittest.TestCase):
             SalientToken(2, "higher", 2, 10, 16, 2.0, 0.9),
         ]
         salience = Salience(tokens, None, 0.5)
-        self.assertEqual(salience.salient_positions, tokens[1:])
-        self.assertEqual(salience.query_tokens(), tokens[1:2])
+        self.assertEqual(salience.query_tokens(), [tokens[2], tokens[1]])
         self.assertEqual(salience.query_tokens(use_maximum=True), tokens[2:])
+        self.assertAlmostEqual(salience.step_score, 0.6 / 0.100001)
+        self.assertTrue(salience.retrieves)
+        self.assertFalse(Salience(tokens, None, salience.step_score).retrieves)
+        self.assertFalse(Salience([], None, -1.0).retrieves)
+        self.assertAlmostEqual(Salience(tokens, None, 0.5, normalize=False).step_score, 1.2)
+        self.assertAlmostEqual(Salience(tokens, None, 0.5, m=1).step_score, 1.2 / 0.100001)
 
     def test_grss_centers_rows_and_normalizes_log_determinant(self):
         vectors = torch.tensor([[2.0, 0.0], [4.0, 2.0]])
@@ -77,8 +83,8 @@ class PaperDecisions(unittest.TestCase):
         results = ["Unverified person.", "New evidence. So the answer is verified.", "R answer.", "So the answer is K answer."]
         generator.greedy.side_effect = [Completion(text, [], [], [], []) for text in results]
         token = SalientToken(0, "person", 0, 0, 6, 2.0, 0.75)
-        strt = Mock()
-        strt.score.return_value = Salience([token], None, 1.0)
+        asrt = Mock()
+        asrt.score.return_value = Salience([token], None, 1.0, normalize=False)
         qrsr = Mock()
         qrsr.reformulate.return_value = "verified person"
         grss = Mock()
@@ -86,7 +92,7 @@ class PaperDecisions(unittest.TestCase):
         retriever, reranker = Mock(), Mock()
         retriever.search.return_value = [Document("d1", "Verified evidence.")]
         reranker.rank.return_value = retriever.search.return_value
-        pipeline = PDRAG(generator, strt, qrsr, grss, retriever, reranker, Prompts("twowikihop", 0),
+        pipeline = PDRAG(generator, asrt, qrsr, grss, retriever, reranker, Prompts("twowikihop", 0),
                          CONFIG["datasets"]["twowikihop"], CONFIG, POLICIES["pdrag"])
         result = pipeline.solve(Question(0, "q", "Who?", ("K answer",)))
         self.assertEqual(result["final_answer"], "K answer")
@@ -140,15 +146,15 @@ class PaperDecisions(unittest.TestCase):
     def test_qrsr_ablation_queries(self):
         settings = CONFIG["datasets"]["twowikihop"]
         question = Question(0, "q", "Original question?", ("answer",))
-        generator, strt, qrsr = Mock(), Mock(), Mock()
+        generator, asrt, qrsr = Mock(), Mock(), Mock()
         retriever, reranker = Mock(), Mock()
         qrsr.reformulate.return_value = "Condensed query"
         retriever.search.return_value = [Document("d1", "Evidence.")]
         reranker.rank.return_value = retriever.search.return_value
         generator.greedy.return_value = Completion("Revised reasoning.", [], [], [], [])
         token = SalientToken(0, "Reasoning", 0, 0, 9, 2.0, 0.75)
-        salience = Salience([token], None, 1.0)
-        strt.score.return_value = salience
+        salience = Salience([token], None, 1.0, normalize=False)
+        asrt.score.return_value = salience
 
         for variant, use_maximum, rerank_query in (
             ("without_aggregation", True, "Original question? Condensed query"),
@@ -158,7 +164,7 @@ class PaperDecisions(unittest.TestCase):
                 qrsr.reset_mock()
                 retriever.reset_mock()
                 reranker.reset_mock()
-                pipeline = PDRAG(generator, strt, qrsr, Mock(), retriever, reranker,
+                pipeline = PDRAG(generator, asrt, qrsr, Mock(), retriever, reranker,
                                  Prompts("twowikihop", 0), settings, CONFIG, POLICIES[variant])
                 prompt = pipeline.prompts.step(question.text, [])
                 draft = Completion("Reasoning.", [], [], [], [])
@@ -207,7 +213,7 @@ class PaperDecisions(unittest.TestCase):
         attention[2, 0] = 0.2
         scorer.qfs_attention.return_value = attention
         dragin = DRAGIN(generator, scorer, nlp, 35)
-        strt, qrsr, grss, retriever, reranker = (Mock() for _ in range(5))
+        asrt, qrsr, grss, retriever, reranker = (Mock() for _ in range(5))
         qrsr.nlp.side_effect = lambda text: SimpleNamespace(sents=[SimpleNamespace(text=text)])
         generator.greedy.side_effect = [draft, *[
             Completion(text, [], [], [], []) for text in (
@@ -217,14 +223,14 @@ class PaperDecisions(unittest.TestCase):
         grss.score.side_effect = [-6.5, -6.0]
         retriever.search.return_value = [Document("d1", "Evidence.")]
         reranker.rank.return_value = retriever.search.return_value
-        pipeline = PDRAG(generator, strt, qrsr, grss, retriever, reranker, Prompts("twowikihop", 0),
+        pipeline = PDRAG(generator, asrt, qrsr, grss, retriever, reranker, Prompts("twowikihop", 0),
                          CONFIG["datasets"]["twowikihop"], CONFIG, POLICIES["dragin_bge"], dragin=dragin)
         result = pipeline.solve(Question(0, "q", "Colorado", ("supported",)))
         self.assertEqual(result["reasoning"], ["Denver. So the answer is revised."])
         self.assertEqual(result["trace"][0]["rind_hits"], ["Wrong"])
         self.assertEqual(result["final_answer"], "supported")
         self.assertEqual(grss.score.call_count, 2)
-        strt.score.assert_not_called()
+        asrt.score.assert_not_called()
         qrsr.reformulate.assert_not_called()
         retriever.search.assert_called_once_with("Colorado Denver. place.", 10)
         reranker.rank.assert_called_once_with("Colorado Denver. place.", retriever.search.return_value, 3,
@@ -234,16 +240,16 @@ class PaperDecisions(unittest.TestCase):
         contexts = tuple((f"d{index}", f"Passage {index}") for index in range(10))
         question = Question(0, "q", "Who?", ("evidence",), contexts)
         settings = CONFIG["datasets"]["nq"]
-        for variant in ("pdrag", "without_strt", "without_reranking"):
+        for variant in ("pdrag", "without_triggering", "without_reranking"):
             with self.subTest(variant=variant):
-                generator, strt, grss, retriever, reranker = (Mock() for _ in range(5))
+                generator, asrt, grss, retriever, reranker = (Mock() for _ in range(5))
                 generator.greedy.side_effect = [
                     Completion(text, [], [], [], []) for text in ("Draft", "So the answer is evidence.")
                 ]
                 token = SalientToken(0, "Draft", 0, 0, 5, 2.0, 0.75)
-                strt.score.return_value = Salience([token], None, 0.8)
+                asrt.score.return_value = Salience([token], None, 0.8, normalize=False)
                 reranker.rank.side_effect = lambda _query, docs, count, **_kwargs: docs[-count:]
-                pipeline = PDRAG(generator, strt, Mock(), grss, retriever, reranker,
+                pipeline = PDRAG(generator, asrt, Mock(), grss, retriever, reranker,
                                  Prompts("nq", 0), settings, CONFIG, POLICIES[variant])
                 result = pipeline.solve(question)
                 self.assertEqual(result["final_answer"], "evidence")
@@ -257,14 +263,14 @@ class PaperDecisions(unittest.TestCase):
                     self.assertEqual(result["knowledge_ids"], ["d7", "d8", "d9"])
                     query, candidates, count = reranker.rank.call_args.args
                     self.assertEqual((query, len(candidates), count), (question.text, 10, 3))
-                if variant == "without_strt":
-                    strt.score.assert_not_called()
+                if variant == "without_triggering":
+                    asrt.score.assert_not_called()
 
     def test_singlehop_returns_initial_response_without_a_second_generation(self):
-        generator, strt, grss, retriever, reranker = (Mock() for _ in range(5))
+        generator, asrt, grss, retriever, reranker = (Mock() for _ in range(5))
         generator.greedy.return_value = Completion("Initial response.", [], [], [], [])
-        strt.score.return_value = Salience([], None, 0.8)
-        pipeline = PDRAG(generator, strt, Mock(), grss, retriever, reranker, Prompts("nq", 0),
+        asrt.score.return_value = Salience([], None, 0.8)
+        pipeline = PDRAG(generator, asrt, Mock(), grss, retriever, reranker, Prompts("nq", 0),
                          CONFIG["datasets"]["nq"], CONFIG, POLICIES["pdrag"])
         result = pipeline.solve(Question(0, "q", "Who?", ("Initial response.",)))
         self.assertEqual(result["final_answer"], "Initial response.")
@@ -274,11 +280,11 @@ class PaperDecisions(unittest.TestCase):
         grss.score.assert_not_called()
 
     def test_singlehop_seakr_scores_only_first_three_offline_candidates(self):
-        generator, strt, grss, retriever, reranker = (Mock() for _ in range(5))
+        generator, asrt, grss, retriever, reranker = (Mock() for _ in range(5))
         generator.greedy.return_value = Completion("So the answer is supported.", [], [], [], [])
         grss.score.side_effect = [-5.0, -6.1, -6.2, -6.3]
         context = tuple((f"d{i}", f"Passage {i}") for i in range(10))
-        pipeline = PDRAG(generator, strt, Mock(), grss, retriever, reranker, Prompts("nq", 0),
+        pipeline = PDRAG(generator, asrt, Mock(), grss, retriever, reranker, Prompts("nq", 0),
                          CONFIG["datasets"]["nq"], CONFIG, POLICIES["reference"])
         result = pipeline.solve(Question(0, "q", "Who?", ("supported",), context))
         self.assertEqual(result["knowledge_ids"], ["d2"])
@@ -306,12 +312,12 @@ class PaperDecisions(unittest.TestCase):
         self.assertEqual(score("", (".",)), (0, 0.0))
 
     def test_bare_answer_phrase_does_not_end_the_multihop_loop(self):
-        generator, strt = Mock(), Mock()
+        generator, asrt = Mock(), Mock()
         generator.greedy.side_effect = [Completion(text, [], [], [], []) for text in (
             "The answer is unsettled.", "So the answer is R.", "R.",
         )]
-        strt.score.return_value = Salience([], None, 0.8)
-        pipeline = PDRAG(generator, strt, Mock(), Mock(), Mock(), Mock(),
+        asrt.score.return_value = Salience([], None, 0.8)
+        pipeline = PDRAG(generator, asrt, Mock(), Mock(), Mock(), Mock(),
                          Prompts("hotpotqa", 0), CONFIG["datasets"]["hotpotqa"], CONFIG,
                          POLICIES["pdrag"])
         result = pipeline.solve(Question(0, "q", "Who?", ("R",)))
@@ -319,13 +325,13 @@ class PaperDecisions(unittest.TestCase):
         self.assertEqual(result["final_answer"], "R")
 
     def test_empty_knowledge_uses_greedy_reasoning_without_sampling(self):
-        generator, strt, grss, retriever = (Mock() for _ in range(4))
+        generator, asrt, grss, retriever = (Mock() for _ in range(4))
         generator.greedy.side_effect = [
             Completion("Because so. So the answer is R.", [], [], [], []),
             Completion("R.", [], [], [], []),
         ]
-        strt.score.return_value = Salience([], None, 0.8)
-        pipeline = PDRAG(generator, strt, Mock(), grss, retriever, Mock(), Prompts("hotpotqa", 0),
+        asrt.score.return_value = Salience([], None, 0.8)
+        pipeline = PDRAG(generator, asrt, Mock(), grss, retriever, Mock(), Prompts("hotpotqa", 0),
                          CONFIG["datasets"]["hotpotqa"], CONFIG, POLICIES["pdrag"])
         result = pipeline.solve(Question(0, "q", "Who?", ("R",)))
         self.assertEqual(result["final_answer"], "R")
@@ -338,13 +344,14 @@ class ExperimentProtocol(unittest.TestCase):
         self.assertEqual(len(list(jobs_for("main"))), 6)
         self.assertEqual(len(list(jobs_for("design_validation"))), 36)
         self.assertEqual(len(list(jobs_for("efficiency"))), 12)
-        self.assertEqual(len(list(jobs_for("ablation"))), 21)
-        sweep = list(jobs_for("threshold_sensitivity"))
-        for dataset in ("twowikihop", "hotpotqa"):
-            dataset_jobs = [job for job in sweep if job.dataset == dataset]
-            self.assertEqual([job.threshold for job in dataset_jobs],
-                             [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
-            self.assertTrue(all(job.split == "sample" and job.variant == "pdrag" for job in dataset_jobs))
+        self.assertEqual(len(list(jobs_for("ablation"))), 30)
+        self.assertEqual(len(list(jobs_for("trigger_comparison"))), 6)
+        for dataset in ("twowikihop", "hotpotqa", "nq"):
+            counts = list(jobs_for("salient_token_sensitivity", [dataset]))
+            rates = list(jobs_for("trigger_rate_sensitivity", [dataset]))
+            self.assertEqual([job.m for job in counts], [1, 2, 3, 4, 5])
+            self.assertEqual([job.rho for job in rates], [0.1, 0.2, 0.3, 0.4, 0.5, 0.6])
+            self.assertTrue(all(job.split == "sample" and job.variant == "pdrag" for job in counts + rates))
         for variant in ("without_aggregation", "without_joint"):
             self.assertEqual([job.dataset for job in jobs_for("ablation", variants=[variant])],
                              ["twowikihop", "hotpotqa"])
@@ -362,10 +369,10 @@ class ExperimentProtocol(unittest.TestCase):
             args = Mock(output=Path(tmp), scoring_device="cpu", reranker_device="cpu",
                         reranker=None, elasticsearch="http://localhost:9200",
                         index=None, vllm_memory_fraction=0.92, limit=1)
-            generator, strt = Mock(), Mock()
+            generator, asrt = Mock(), Mock()
             generator.greedy.return_value = Completion("So the answer is R.", [], [], [], [])
-            strt.score.return_value = Salience([], None, 0.8)
-            backend = Mock(generator=generator, strt=strt)
+            asrt.score.return_value = Salience([], None, 0.8)
+            backend = Mock(generator=generator, asrt=asrt)
             factory = Mock(return_value=backend)
             job = next(jobs_for("main", ["nq"]))
             questions = [Question(0, "q", "Who?", ("R",))]
@@ -377,32 +384,30 @@ class ExperimentProtocol(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Run settings or data changed"):
                 run_job(job, args, CONFIG, "different", None, factory, questions, {}, "code")
 
-    def test_threshold_jobs_resume_independently_and_keep_the_dataset_default(self):
+    def test_sensitivity_uses_the_same_calibration_scores_at_different_quantiles(self):
         with tempfile.TemporaryDirectory() as tmp:
-            args = Mock(output=Path(tmp), scoring_device="cpu", reranker_device="cpu",
-                        reranker=None, elasticsearch="http://localhost:9200",
+            args = Mock(output=Path(tmp), calibration_dir=Path(tmp), scoring_device="cpu",
+                        reranker_device="cpu", reranker=None, elasticsearch="http://localhost:9200",
                         index=None, vllm_memory_fraction=0.92, limit=1)
-            generator, strt = Mock(), Mock()
+            cases = list(range(11))
+            artifact = {"settings": calibration_settings("twowikihop", CONFIG, "checkpoint", None),
+                        "scores": {"2": cases}}
+            (args.calibration_dir / "twowikihop.json").write_text(json.dumps(artifact), encoding="utf-8")
+
+            generator, asrt = Mock(), Mock()
             generator.greedy.return_value = Completion("So the answer is R.", [], [], [], [])
-
-            def salience(_draft, threshold):
-                return Salience([], None, threshold)
-
-            strt.score.side_effect = salience
-            backend = Mock(generator=generator, strt=strt)
-            factory = Mock(return_value=backend)
+            asrt.score.side_effect = lambda _draft, threshold, **_: Salience([], None, threshold)
+            factory = Mock(return_value=Mock(generator=generator, asrt=asrt))
             questions = [Question(0, "q", "Who?", ("R",))]
-            sweep = list(jobs_for("threshold_sensitivity", datasets=["twowikihop"]))
+            sweep = list(jobs_for("trigger_rate_sensitivity", datasets=["twowikihop"]))
             for job in (sweep[0], sweep[-1], sweep[0]):
                 metrics = run_job(job, args, CONFIG, "checkpoint", None, factory, questions, {}, "code")
-                self.assertEqual(metrics["threshold"], job.threshold)
+                self.assertEqual(metrics["threshold"], empirical_quantile(cases, 1 - job.rho))
                 self.assertEqual((metrics["em"], metrics["f1"]), (1.0, 1.0))
-                directory = args.output / "twowikihop/pdrag/llama2_chat" / f"threshold-{job.threshold:.1f}"
-                metadata = json.loads((directory / "run.json").read_text(encoding="utf-8"))
-                self.assertEqual(metadata["settings"]["datasets"]["twowikihop"]["threshold"], job.threshold)
-                self.assertEqual(metadata["samples"], [[0, "q"]])
-            self.assertEqual([call.args[1] for call in strt.score.call_args_list], [0.3, 1.0])
-            self.assertEqual(CONFIG["datasets"]["twowikihop"]["threshold"], 1.0)
+                directory = args.output / "twowikihop/pdrag/llama2_chat" / f"rho-{job.rho:.1f}"
+                self.assertTrue((directory / "run.json").is_file())
+            self.assertEqual([call.args[1] for call in asrt.score.call_args_list], [9.0, 4.0])
+            self.assertEqual(CONFIG["datasets"]["twowikihop"]["threshold"], 0.9826)
 
 
 if __name__ == "__main__":

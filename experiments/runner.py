@@ -23,15 +23,17 @@ THREE = (*MULTIHOP, "nq")
 TABLES = {
     "main": (ALL, ("pdrag",)),
     "design_validation": (ALL, (
-        "reference", "dragin_bge", "reference_semantic", "reference_strt", "reference_qrsr", "pdrag",
+        "reference", "dragin_bge", "reference_semantic", "reference_asrt", "reference_qrsr", "pdrag",
     )),
     "efficiency": (ALL, ("reference", "pdrag")),
     "ablation": (THREE, (
-        "pdrag", "without_strt", "without_aggregation", "without_reformulation",
-        "without_joint", "without_reranking",
+        "pdrag", "without_triggering", "without_normalization", "without_top_m", "without_calibration",
+        "without_aggregation", "without_reformulation", "without_joint", "without_reranking",
         "without_dispersion", "reasoning_only", "knowledge_only",
     )),
-    "threshold_sensitivity": (MULTIHOP, ("pdrag",)),
+    "trigger_comparison": (THREE, ("pdrag_rind", "pdrag")),
+    "salient_token_sensitivity": (THREE, ("pdrag",)),
+    "trigger_rate_sensitivity": (THREE, ("pdrag",)),
     "backbones": (THREE, ("pdrag",)),
 }
 BACKBONES = ("llama2_base", "llama2_chat", "llama3_base", "llama3_chat")
@@ -39,7 +41,8 @@ MULTIHOP_ABLATIONS = {
     "without_aggregation", "without_reformulation", "without_joint",
     "without_dispersion", "reasoning_only", "knowledge_only",
 }
-THRESHOLDS = tuple(value / 10 for value in range(3, 11))
+SALIENT_TOKEN_COUNTS = tuple(range(1, 6))
+TARGET_TRIGGER_RATES = tuple(value / 10 for value in range(1, 7))
 
 
 @dataclass(frozen=True)
@@ -48,27 +51,27 @@ class Job:
     variant: str
     backbone: str
     split: str
-    threshold: float | None = None
+    m: int | None = None
+    rho: float | None = None
 
     def record(self):
-        record = asdict(self)
-        if self.threshold is None:
-            del record["threshold"]
-        return record
+        return {name: value for name, value in asdict(self).items() if value is not None}
 
 
 def jobs_for(suite, datasets=None, variants=None, backbones=None):
     suite_datasets, suite_variants = TABLES[suite]
     models = BACKBONES if suite == "backbones" else ("llama2_chat",)
-    thresholds = THRESHOLDS if suite == "threshold_sensitivity" else (None,)
+    counts = SALIENT_TOKEN_COUNTS if suite == "salient_token_sensitivity" else (None,)
+    rates = TARGET_TRIGGER_RATES if suite == "trigger_rate_sensitivity" else (None,)
     split = "full" if suite == "main" else "sample"
     for backbone in backbones or models:
         for dataset in datasets or suite_datasets:
             for variant in variants or suite_variants:
                 if suite == "ablation" and dataset == "nq" and variant in MULTIHOP_ABLATIONS:
                     continue
-                for threshold in thresholds:
-                    yield Job(dataset, variant, backbone, split, threshold)
+                for m in counts:
+                    for rho in rates:
+                        yield Job(dataset, variant, backbone, split, m, rho)
 
 
 def atomic_write(path, payload):
@@ -108,40 +111,45 @@ def statistics(rows):
         "em": sum(em for em, _ in scores) / counts,
         "f1": sum(f1 for _, f1 in scores) / counts,
         "total_seconds": timings["total"],
+        "avg_retrievals": sum(row["retrieval_count"] for row in rows) / counts,
         "mean_seconds": {stage: seconds / counts for stage, seconds in timings.items()},
     }
 
 
+def salience_runtime(args, config, checkpoint, revision):
+    import spacy
+    import torch
+
+    from pdrag.asrt import ASRT
+    from pdrag.generation import VLLMGenerator
+    from pdrag.model_scoring import ModelScorer
+
+    if not torch.cuda.is_available():
+        raise RuntimeError("The vLLM experiment runner requires a Linux CUDA environment")
+    scoring_device = torch.device(args.scoring_device)
+    if scoring_device.type == "cuda" and scoring_device.index is not None:
+        if scoring_device.index >= torch.cuda.device_count():
+            raise RuntimeError(f"Scoring device {scoring_device} is unavailable. Choose a visible --scoring-device.")
+    generator = VLLMGenerator(checkpoint, revision, config["generation"], args.vllm_memory_fraction)
+    pad_id = generator.tokenizer.pad_token_id
+    model = ModelScorer(checkpoint, revision, config["generation"]["dtype"], args.scoring_device,
+                        generator.eos if pad_id is None else pad_id)
+    nlp = spacy.load(config["retrieval"]["spacy_model"])
+    return generator, ASRT(generator, model, nlp, config["asrt"]["epsilon"])
+
+
 class Runtime:
     def __init__(self, args, config, checkpoint, revision):
-        import spacy
-        import torch
-
         from pdrag.dragin import DRAGIN
-        from pdrag.generation import VLLMGenerator
         from pdrag.grss import GRSS
-        from pdrag.model_scoring import ModelScorer
         from pdrag.qrsr import QRSR, SemanticReranker
         from pdrag.retrieval import BM25
-        from pdrag.strt import STRT
 
-        if not torch.cuda.is_available():
-            raise RuntimeError("The vLLM experiment runner requires a Linux CUDA environment")
-        scoring_device = torch.device(args.scoring_device)
-        if scoring_device.type == "cuda" and scoring_device.index is not None:
-            if scoring_device.index >= torch.cuda.device_count():
-                raise RuntimeError(
-                    f"Scoring device {scoring_device} is unavailable. Choose a visible --scoring-device."
-                )
-        generator = VLLMGenerator(checkpoint, revision, config["generation"], args.vllm_memory_fraction)
-        pad_id = generator.tokenizer.pad_token_id
-        model = ModelScorer(checkpoint, revision, config["generation"]["dtype"], args.scoring_device,
-                            generator.eos if pad_id is None else pad_id)
-        nlp = spacy.load(config["retrieval"]["spacy_model"])
+        generator, self.asrt = salience_runtime(args, config, checkpoint, revision)
+        model, nlp = self.asrt.model_scorer, self.asrt.nlp
         self.generator = generator
         singlehop_query_words = config.get("dragin", {}).get("singlehop_query_words", 35)
         self.dragin = DRAGIN(generator, model, nlp, singlehop_query_words)
-        self.strt = STRT(generator, model, nlp)
         self.qrsr = QRSR(nlp)
         self.grss = GRSS(generator, model, config["grss"])
         retrieval = config["retrieval"]
@@ -181,16 +189,30 @@ def run_job(job, args, config, checkpoint, revision, engine, questions, provenan
 
     output = args.output / job.dataset / job.variant / job.backbone
     settings = config["datasets"][job.dataset]
-    if job.threshold is not None:
-        output /= f"threshold-{job.threshold:.1f}"
-        settings = settings | {"threshold": job.threshold}
-        config = config | {"datasets": config["datasets"] | {job.dataset: settings}}
+    calibration_record = {}
+    if job.m is not None or job.rho is not None:
+        from pdrag.calibration import calibrated_threshold
+
+        asrt_settings = config["asrt"]
+        m = asrt_settings["m"] if job.m is None else job.m
+        rho = asrt_settings["rho"] if job.rho is None else job.rho
+        path = args.calibration_dir / f"{job.dataset}.json"
+        if not path.is_file():
+            raise ValueError(f"Missing {path}. Generate it with python -m experiments.run_calibration.")
+        calibration = read_json(path)
+        threshold = calibrated_threshold(calibration, job.dataset, config, checkpoint, revision, m, rho)
+        output /= f"m-{m}" if job.m is not None else f"rho-{rho:.1f}"
+        settings = settings | {"threshold": threshold}
+        config = config | {"asrt": asrt_settings | {"m": m, "rho": rho},
+                           "datasets": config["datasets"] | {job.dataset: settings}}
+        calibration_record = {"threshold": threshold, "m": m, "rho": rho,
+                              "calibration_sha256": sha256_file(path)}
     output.mkdir(parents=True, exist_ok=True)
     metadata = {
         **job.record(), "settings": config, "checkpoint": checkpoint, "revision": revision,
         "runtime": {key: getattr(args, key) for key in
                     ("scoring_device", "reranker_device", "reranker", "elasticsearch", "index", "vllm_memory_fraction")},
-        "limit": args.limit, "code_sha256": code_sha, **provenance,
+        "limit": args.limit, "code_sha256": code_sha, **provenance, **calibration_record,
         "samples": [[question.index, question.qid] for question in questions],
     }
     plan = dump(metadata)
@@ -213,7 +235,7 @@ def run_job(job, args, config, checkpoint, revision, engine, questions, provenan
             if runtime is None:
                 backend = engine()
                 runtime = PDRAG(
-                    backend.generator, backend.strt, backend.qrsr, backend.grss, backend.retriever,
+                    backend.generator, backend.asrt, backend.qrsr, backend.grss, backend.retriever,
                     backend.reranker, Prompts(job.dataset, config["generation"]["n_shot"]),
                     settings, config, POLICIES[job.variant],
                     dragin=backend.dragin if job.variant == "dragin_bge" else None,
@@ -232,7 +254,7 @@ def run_job(job, args, config, checkpoint, revision, engine, questions, provenan
         rows = [json.loads(row[0]) for row in database.execute("SELECT payload FROM answers ORDER BY position")]
         if len(rows) != len(questions):
             raise RuntimeError(f"Incomplete result set in {output}")
-        metrics = {**job.record(), **statistics(rows)}
+        metrics = {**job.record(), **calibration_record, **statistics(rows)}
         atomic_write(output / "results.jsonl", "".join(dump(row) + "\n" for row in rows))
         atomic_write(output / "metrics.json", json.dumps(metrics, indent=2) + "\n")
         atomic_write(output / "run.json", json.dumps(metadata, ensure_ascii=False, indent=2) + "\n")
@@ -271,6 +293,7 @@ def main(suite):
         samples.add_argument("--subset-dir", type=Path, help="Read the saved 500-question dataset files")
     else:
         parser.set_defaults(subset_dir=None)
+    parser.add_argument("--calibration-dir", type=Path, default=Path("data/calibration"))
     parser.add_argument("--output", type=Path, default=Path("outputs") / suite)
     parser.add_argument("--elasticsearch", default="http://localhost:9200")
     parser.add_argument("--index")

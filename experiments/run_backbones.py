@@ -1,4 +1,4 @@
-"""Appendix D, Table 7: Llama 2 and Llama 3 base and chat models."""
+"""Appendix C.4, Table 10: Llama 2 and Llama 3 base and chat models."""
 
 from .runner import main
 

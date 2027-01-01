@@ -45,7 +45,7 @@ class Prompts:
     def documents(documents):
         return "\n".join(f"[{index}]. {doc.text}" for index, doc in enumerate(documents, 1))
 
-    def step(self, question, reasoning, documents=()):
+    def step(self, question, reasoning, documents=(), *, continuation=""):
         text = self.demos + "Context:\n"
         context = "\n".join(reasoning)
         context_span = (len(text), len(text) + len(context))
@@ -54,7 +54,8 @@ class Prompts:
             text += f"Refined Evidence:\n{self.documents(documents)}\nAnswer in the same format as before.\n"
         text += "Question: "
         question_span = (len(text), len(text) + len(question))
-        return Prompt(text + question + "\nAnswer:", (context_span, question_span))
+        response = f" {continuation}" if continuation else ""
+        return Prompt(text + question + "\nAnswer:" + response, (context_span, question_span))
 
     def from_reasoning(self, question, reasoning):
         steps = "\n".join(reasoning)

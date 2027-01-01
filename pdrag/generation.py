@@ -19,7 +19,7 @@ class VLLMGenerator:
 
         self.tokenizer = AutoTokenizer.from_pretrained(checkpoint, revision=revision, use_fast=True)
         if not self.tokenizer.is_fast:
-            raise ValueError("STRT requires a fast tokenizer with offset mappings")
+            raise ValueError("ASRT requires a fast tokenizer with offset mappings")
         self.max_tokens = config["max_new_tokens"]
         self.context_window = config["context_window"]
         self.seed = config["seed"]

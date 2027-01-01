@@ -1,5 +1,6 @@
 {
   "subset": {"size": 500, "seed": 20261013},
+  "asrt": {"m": 2, "rho": 0.30, "epsilon": 0.000001, "calibration_size": 500, "calibration_seed": 20261013},
   "generation": {
     "n_shot": 10,
     "max_new_tokens": 100,
@@ -32,16 +33,15 @@
     "token_uncertainty_max": 0.1,
     "multihop_recall": 3,
     "singlehop_recall": 3,
-    "simple_prefix_tokens": 35,
     "max_cached_docs": 5
   },
   "datasets": {
-    "twowikihop": {"size": 12576, "rounds": 7, "threshold": 1.0, "prefix_tokens": 25, "path": "multihop_data/2wikimultihopqa/dev.json"},
-    "hotpotqa": {"size": 7405, "rounds": 7, "threshold": 0.8, "prefix_tokens": 35, "path": "multihop_data/hotpotqa/hotpotqa-dev.json"},
-    "iirc": {"size": 954, "rounds": 7, "threshold": 0.6, "prefix_tokens": 35, "path": "multihop_data/iirc/iirc_train_dev/dev.json"},
-    "nq": {"size": 3610, "rounds": 1, "threshold": 0.8, "prefix_tokens": null, "path": "singlehop_data/nq_top10.json"},
-    "tq": {"size": 11313, "rounds": 1, "threshold": 0.8, "prefix_tokens": null, "path": "singlehop_data/tq_top10.json"},
-    "sq": {"size": 7357, "rounds": 1, "threshold": 0.8, "prefix_tokens": null, "path": "singlehop_data/sq_top10.json"}
+    "twowikihop": {"size": 12576, "rounds": 7, "threshold": 0.9826, "rind_threshold": 1.0, "fixed_threshold": 2.0, "prefix_tokens": 25, "path": "multihop_data/2wikimultihopqa/dev.json"},
+    "hotpotqa": {"size": 7405, "rounds": 7, "threshold": 0.8137, "rind_threshold": 0.8, "fixed_threshold": 1.6, "prefix_tokens": 35, "path": "multihop_data/hotpotqa/hotpotqa-dev.json"},
+    "iirc": {"size": 954, "rounds": 7, "threshold": 0.6048, "rind_threshold": 0.6, "prefix_tokens": 35, "path": "multihop_data/iirc/iirc_train_dev/dev.json"},
+    "nq": {"size": 3610, "rounds": 1, "threshold": 0.8256, "rind_threshold": 0.8, "fixed_threshold": 1.6, "prefix_tokens": null, "path": "singlehop_data/nq_top10.json"},
+    "tq": {"size": 11313, "rounds": 1, "threshold": 0.7941, "rind_threshold": 0.8, "prefix_tokens": null, "path": "singlehop_data/tq_top10.json"},
+    "sq": {"size": 7357, "rounds": 1, "threshold": 0.8073, "rind_threshold": 0.8, "prefix_tokens": null, "path": "singlehop_data/sq_top10.json"}
   },
   "backbones": {
     "llama2_chat": "meta-llama/Llama-2-7b-chat-hf",

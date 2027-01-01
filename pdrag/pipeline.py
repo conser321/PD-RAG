@@ -1,10 +1,11 @@
 """Inference over the reasoning cache R and the knowledge cache K."""
 
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 import time
 
+from .dragin import RINDResult
 from .prompts import CUE, FINAL_CUE, SEAKR_STOPS, STOPS, Prompt, SeaKRPrompts, extract_answer, seakr_answer
 from .retrieval import Document
 
@@ -25,9 +26,9 @@ class StageTimes:
 
 
 class PDRAG:
-    def __init__(self, generator, strt, qrsr, grss, retriever, reranker, prompts, settings, config, policy, *, dragin=None):
+    def __init__(self, generator, asrt, qrsr, grss, retriever, reranker, prompts, settings, config, policy, *, dragin=None):
         self.generator = generator
-        self.strt = strt
+        self.asrt = asrt
         self.qrsr = qrsr
         self.grss = grss
         self.retriever = retriever
@@ -38,6 +39,7 @@ class PDRAG:
             self.seakr_prompts = SeaKRPrompts(prompts.dataset, prompts.n_shot)
         self.settings = settings
         self.retrieval = config["retrieval"]
+        self.asrt_settings = config["asrt"]
         self.reference = config["reference"]
         self.policy = policy
         self.dragin = dragin
@@ -58,15 +60,27 @@ class PDRAG:
         if mode == "always" and self.settings["rounds"] == 1:
             return True, None
         if mode == "rind":
-            rind = self.dragin.rind(draft, self.settings["threshold"])
+            rind = self.dragin.rind(draft, self.settings["rind_threshold"])
             return bool(rind), rind
-        salience = None
-        if mode != "dispersion":
-            salience = self.strt.score(draft, self.settings["threshold"])
+        if mode == "rind_comparison":
+            hit = self.rind_position(self.salience(draft))
+            if hit is None:
+                return False, None
+            return True, RINDResult(draft.text[:hit.start], [(hit.start, hit.end)], hit.end)
         if mode == "dispersion":
             score = self.grss.score(prompt, stops=stops)
-            return (not draft.text.strip()) or score > self.reference["dispersion_threshold"], salience
-        return mode == "always" or bool(salience.salient_positions), salience
+            return (not draft.text.strip()) or score > self.reference["dispersion_threshold"], None
+        salience = self.salience(draft)
+        return mode == "always" or salience.retrieves, salience
+
+    def salience(self, draft):
+        threshold = self.settings["threshold"] if self.policy.calibrated_threshold else self.settings["fixed_threshold"]
+        m = self.policy.salient_tokens or self.asrt_settings["m"]
+        return self.asrt.score(draft, threshold, m=m, normalize=self.policy.normalize_salience)
+
+    def rind_position(self, salience):
+        threshold = self.settings["rind_threshold"]
+        return next((token for token in salience.tokens if token.salience > threshold), None)
 
     def comparison_query(self, question, reasoning, draft):
         nlp = self.qrsr.nlp
@@ -101,15 +115,13 @@ class PDRAG:
         limit = self.settings["prefix_tokens"]
         if mode == "qfs":
             return self.dragin.qfs(question, reasoning, draft, salience, limit)
-        if limit is None and mode == "maximum":
-            limit = self.reference["simple_prefix_tokens"]
         if limit is None or mode == "original":
             return question
         if mode == "reference":
             return self.comparison_query(question, reasoning, draft)
         if salience is None:
-            salience = self.strt.score(draft, self.settings["threshold"])
-        highest = mode == "maximum" or (self.policy.trigger == "always" and not salience.salient_positions)
+            salience = self.salience(draft)
+        highest = mode == "maximum"
         return self.qrsr.reformulate(prompt, draft, salience, limit, question, use_maximum=highest)
 
     def candidate(self, prompt, *, cue_in_prompt=False):
@@ -131,7 +143,7 @@ class PDRAG:
     def evidence(self, question, reasoning, knowledge, query, *, ranking_trace=None):
         rank_mode = self.policy.ranking
         simple = self.settings["rounds"] == 1
-        if simple and self.policy.query not in {"qfs", "maximum"}:
+        if simple and self.policy.query != "qfs":
             count = self.retrieval["recall"]
             if rank_mode == "dispersion":
                 count = self.reference.get("singlehop_recall", 3)
@@ -147,7 +159,7 @@ class PDRAG:
         if not documents:
             return [], None
         if rank_mode == "semantic":
-            qrsr_query = self.policy.query == "maximum" or (self.policy.query == "attention" and not simple)
+            qrsr_query = not simple and self.policy.query in {"maximum", "attention"}
             rerank_query = query
             if self.policy.joint_query and (qrsr_query or query != question.text):
                 rerank_query = f"{question.text} {query}"
@@ -187,6 +199,38 @@ class PDRAG:
             self.add_evidence(evidence, documents)
         prompt = self.prompts.step(question.text, reasoning, evidence)
         return documents, self.generator.greedy(prompt, self.step_stops(reasoning)).text.strip()
+
+    def continue_with_rind(self, question, reasoning, knowledge, times):
+        remaining = self.generator.max_tokens
+        continuation, documents, trace = "", [], []
+        while remaining > 0:
+            with times.measure("trigger"):
+                prompt = self.prompts.step(question.text, reasoning, documents, continuation=continuation)
+                draft = self.generator.greedy(prompt, STOPS, max_tokens=remaining)
+                salience = self.salience(draft)
+                hit = self.rind_position(salience)
+            if hit is None:
+                step = f"{continuation}{draft.text}".strip()
+                trace.append({"draft": draft.text, "accepted_step": step, "query": None, "documents": []})
+                return step, trace
+            prefix = draft.text[:hit.start]
+            continuation = f"{continuation}{prefix}"
+            remaining -= max(1, hit.position)
+            with times.measure("evidence"):
+                salient = replace(salience, tokens=[hit])
+                query = self.query(question.text, reasoning, prompt, draft, salient)
+                candidates = self.retriever.search(query, self.retrieval["recall"])
+                ranks = []
+                if candidates:
+                    documents = self.reranker.rank(f"{question.text} {query}", candidates, self.retrieval["retain"],
+                                                   ranking_trace=ranks)
+                    self.add_evidence(knowledge, documents)
+                trace.append({"draft": draft.text, "accepted_prefix": prefix, "query": query,
+                              "documents": [doc.id for doc in documents] if candidates else [],
+                              "rind_hits": [hit.text], "bge_candidates": ranks})
+                if not candidates:
+                    return f"{continuation}{draft.text[hit.start:]}".strip(), trace
+        return continuation.strip(), trace
 
     def step_stops(self, reasoning):
         if not self.policy.reference:
@@ -242,7 +286,17 @@ class PDRAG:
         simple = self.settings["rounds"] == 1
         searched_queries = set()
         reference_answer = None
+        retrieval_count = 0
         for _ in range(self.settings["rounds"]):
+            if self.policy.trigger == "rind_comparison" and not simple:
+                step, rind_trace = self.continue_with_rind(question, reasoning, knowledge, times)
+                retrieval_count += sum(event["query"] is not None for event in rind_trace)
+                trace.extend(rind_trace)
+                if step:
+                    reasoning.append(step)
+                if FINAL_CUE.search(step):
+                    break
+                continue
             with times.measure("trigger"):
                 prompt = self.prompts.step(question.text, reasoning)
                 stops = self.step_stops(reasoning)
@@ -252,13 +306,14 @@ class PDRAG:
                     retrieve, salience = False, None
             step = draft.text.strip()
             query, documents, ranking_trace = None, [], []
-            rind = salience if self.policy.trigger == "rind" else None
+            rind = salience if self.policy.trigger in {"rind", "rind_comparison"} else None
             if retrieve:
                 with times.measure("evidence"):
                     query = self.query(question.text, reasoning, prompt, draft, salience)
                     prefix = rind.generated_prefix if rind and not simple else ""
                     context = [*reasoning, prefix] if prefix else reasoning
                     if not (self.policy.query == "reference" and not simple and query in searched_queries):
+                        retrieval_count += 1
                         documents, revised = self.evidence(question, context, knowledge, query,
                                                            ranking_trace=ranking_trace)
                         self.add_evidence(knowledge, documents)
@@ -278,10 +333,12 @@ class PDRAG:
             })
             if ranking_trace:
                 trace[-1]["bge_candidates"] = ranking_trace
-            if positions:
+            if salience is not None and rind is None:
+                trace[-1]["asrt_score"] = salience.step_score
+                trace[-1]["asrt_threshold"] = salience.threshold
                 trace[-1]["salience_scores"] = [
-                    {"position": token.position, "token": token.text, "score": token.salience}
-                    for token in positions
+                    {"position": token.position, "token": token.text, "raw_score": token.salience, "score": score}
+                    for token, score in zip(positions, salience.ordered_scores)
                 ]
             if rind:
                 trace[-1]["rind_hits"] = [draft.text[start:end] for start, end in rind.hits]
@@ -311,5 +368,6 @@ class PDRAG:
         return {
             "final_answer": answer, "strategy": selected, "strategy_scores": scores,
             "reasoning": reasoning, "knowledge_ids": [doc.id for doc in knowledge], "trace": trace,
+            "retrieval_count": retrieval_count,
             "seconds": {"total": time.perf_counter() - started, **vars(times)},
         }
